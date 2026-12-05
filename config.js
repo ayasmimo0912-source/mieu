@@ -4,5 +4,5 @@
 // ※「secret」「service_role」と書かれたキーは絶対にここに入れないでください。
 window.MIEU_CONFIG = {
   url: "https://sldzqjhghqkxxkehlpoi.supabase.co",
-  key: "ここに sb_publishable_ から始まるキーを貼る"
+  key: "sb_publishable__0gvE9yXvAcFBLi1PuIzDw_kNH-5lDm"
 };
