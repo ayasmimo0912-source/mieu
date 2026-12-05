@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MÏEU 予約・売上</title>
+<meta name="robots" content="noindex,nofollow">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+:root{
+  --ink:#2b2a33; --sub:#6d6a78; --line:#e7e3ea; --bg:#f7f5f2; --card:#fff;
+  --main:#3d3a4b; --accent:#b8956a; --accent-soft:#f3ece2;
+  --ok:#3f8f6b; --warn:#c4553f; --warn-soft:#fbeae6;
+  --c1:#3d3a4b; --c2:#b8956a; --c3:#7a9aa8; --c4:#c48a8f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;letter-spacing:.02em}
+header{background:linear-gradient(135deg,#3d3a4b,#57526b);color:#fff;padding:18px 20px 0}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand h1{margin:0;font-size:22px;letter-spacing:.18em;font-weight:600}
+.brand span{font-size:12px;opacity:.7}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav button{background:transparent;border:0;color:#fff;opacity:.65;padding:10px 16px;font-size:14px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap;font-family:inherit}
+nav button.on{background:var(--bg);color:var(--main);opacity:1;font-weight:600}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 16px rgba(61,58,75,.06);padding:18px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:18px;background:var(--accent);border-radius:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.row>label{flex:1 1 150px}
+label{display:block;font-size:12px;color:var(--sub)}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);margin-top:4px}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:10px}
+.chk input{width:auto;margin:0}
+.btn{background:var(--main);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-size:15px;font-family:inherit;cursor:pointer;font-weight:600}
+.btn.sub{background:#fff;color:var(--main);border:1px solid var(--line);font-weight:500}
+.btn.sm{padding:6px 12px;font-size:13px}
+.btn.gold{background:var(--accent)}
+.alert{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:14px}
+.alert b{font-size:15px}
+.msg{margin-top:10px;font-size:14px;border-radius:10px;padding:10px 12px;display:none}
+.msg.err{display:block;background:var(--warn-soft);color:var(--warn)}
+.msg.ok{display:block;background:#e8f3ee;color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--sub);font-weight:600;background:#faf9f7}
+td:first-child,th:first-child{text-align:left}
+tr.total td{font-weight:700;background:var(--accent-soft)}
+.grp-a{background:#f1f0f5!important}.grp-b{background:#f8efee!important}.grp-c{background:#f4efe6!important}
+.scroll{overflow-x:auto}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#eee;color:var(--sub)}
+.tag.ok{background:#e8f3ee;color:var(--ok)}.tag.ng{background:var(--warn-soft);color:var(--warn)}
+.tag.gold{background:var(--accent-soft);color:#8a6a40}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.rank{display:grid;gap:12px}
+.rank .r{display:grid;grid-template-columns:28px 70px 1fr 110px;align-items:center;gap:10px}
+.rank .no{font-weight:700;color:var(--accent);font-size:18px;text-align:center}
+.bar{height:14px;background:#f0edf2;border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px}
+.rank .v{text-align:right;font-weight:600}
+.goal{margin-top:6px}
+.goal .bar{height:18px}
+.big{font-size:28px;font-weight:700;letter-spacing:.02em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:#faf9f7;border-radius:12px;padding:12px 14px}
+.kpi small{color:var(--sub);font-size:12px}
+.kpi div{font-size:20px;font-weight:700}
+/* スケジュール（横型） */
+.daybar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.daybar .d{font-size:22px;font-weight:700;letter-spacing:.04em}
+.arrow{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:14px;color:var(--main)}
+.sbw{border:1px solid var(--line);border-radius:12px;overflow-x:auto;background:#fff}
+.tl{min-width:max-content;font-size:12px}
+.tr{display:flex;border-bottom:1px solid var(--line)}
+.tr:last-child{border-bottom:0}
+.lab{flex:0 0 128px;position:sticky;left:0;z-index:3;background:#faf9f7;border-right:1px solid var(--line);padding:8px 10px}
+.lab .nm{font-size:14px;font-weight:600}
+.lab .cap{display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--sub)}
+.lab .cap button{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;line-height:1;color:var(--main)}
+.cells{display:flex}
+.cells div{flex:0 0 52px;text-align:center;padding:8px 0;border-right:1px dashed #ece9ee}
+.cells.hd div{flex:0 0 104px;font-weight:600;font-size:13px;border-right:1px solid var(--line);background:#faf9f7}
+.cells.rest div{background:#f6f4f8;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0}
+.cells.rest div.chg{background:#f3ece2}
+.cells.rest span{font-size:14px;font-weight:600}
+.cells.rest span.zero{color:var(--warn);font-weight:700}
+.cells.rest button{width:40px;height:22px;border:0;border-radius:5px;background:linear-gradient(#6f6a80,#4d4860);color:#fff;font-size:14px;line-height:1;cursor:pointer}
+.cells.rest button:disabled{opacity:.3;cursor:default}
+.rbtn{display:flex;gap:6px;margin-top:8px}
+.rbtn .btn{padding:5px 10px;font-size:12px}
+.rstat{font-size:11px;color:var(--sub);margin-top:4px}
+.track{position:relative;flex:0 0 1144px;cursor:copy;
+  background-image:repeating-linear-gradient(90deg,transparent 0 51px,#ece9ee 51px 52px),repeating-linear-gradient(90deg,transparent 0 103px,#ddd8e0 103px 104px)}
+.lane{position:absolute;left:0;right:0;border-bottom:1px dotted #e6e2e8;pointer-events:none}
+.ev{position:absolute;border-radius:6px;background:#f4f2f6;border:1px solid #d9d4de;padding:4px 7px;overflow:hidden;line-height:1.35;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.ev .ics{display:flex;gap:3px;margin-bottom:2px}
+.ic{display:inline-block;min-width:17px;height:17px;padding:0 3px;border-radius:4px;font-size:10px;font-weight:700;line-height:17px;text-align:center;color:#fff}
+.ic.shi{background:#2f3a64}.ic.new{background:#7a8fc2}.ic.sbn{background:var(--warn)}.ic.pay{background:var(--ok)}
+.ev .who{font-size:13px;font-weight:600;white-space:nowrap}
+.ev .mn{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev .who{overflow:hidden;text-overflow:ellipsis}
+.ev .mu{font-size:12px;font-weight:600;color:#5a4a33;background:var(--accent-soft);border-radius:4px;padding:0 5px;margin:1px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.nosb{border:2px solid var(--warn)}
+.ev.done{background:#ebe9ed;opacity:.7}
+.ev.blk{background:#6b6875;border-color:#6b6875;color:#fff}
+.ev.blk .mn{color:#e4e1ea}
+.now{position:absolute;top:0;bottom:0;width:2px;background:#e0806e;z-index:2;pointer-events:none}
+.dstrip{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.dstrip button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-family:inherit;font-size:13px;color:var(--ink)}
+.dstrip button.on{background:var(--main);color:#fff;border-color:var(--main)}
+.dstrip .sat{color:#3f63b5}.dstrip .sun{color:var(--warn)}
+.dstrip button.off{background:#eceaee;color:#9a96a3;text-decoration:line-through}
+.dstrip button.off.on{background:#8d889a;color:#fff}
+.track.off{background-color:#e9e7ec;background-image:repeating-linear-gradient(135deg,transparent 0 10px,rgba(255,255,255,.6) 10px 20px)}
+.offmark{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;font-weight:700;color:#8d889a;letter-spacing:.3em;pointer-events:none}
+.lab .offb{margin-top:6px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--main)}
+.lab .offb.is{background:#8d889a;color:#fff;border-color:#8d889a}
+.shopoff{display:inline-block;background:#8d889a;color:#fff;border-radius:20px;padding:3px 12px;font-size:13px;font-weight:600}
+.mtab{border-collapse:separate;border-spacing:0;font-size:12px;min-width:max-content}
+.mtab th,.mtab td{padding:0;border-bottom:1px solid var(--line);border-right:1px solid #f0edf2;text-align:center}
+.mtab th{padding:6px 0;width:38px;line-height:1.25;background:#faf9f7}
+.mtab th small{display:block;font-weight:500;font-size:10px}
+.mtab th.sat{color:#3f63b5}.mtab th.sun{color:var(--warn)}
+.mtab th.today{background:var(--accent-soft)}
+.mtab .nm{position:sticky;left:0;z-index:2;background:#faf9f7;text-align:left;padding:0 10px;width:96px;font-size:13px;font-weight:600;white-space:nowrap}
+.mtab td button{width:38px;height:40px;border:0;background:transparent;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;color:#8d889a}
+.mtab td button.is{background:#8d889a;color:#fff}
+.mtab td button.shop{background:#e9e7ec;color:#a7a3b0;cursor:default}
+.mtab td button.ov::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin:1px auto 0}
+.mtab td.cnt{padding:0 10px;font-size:12px;color:var(--sub);white-space:nowrap}
+.offt td,.offt th{text-align:center}
+.st{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.st .n{font-size:15px;font-weight:600;flex:1 1 120px}
+.st input[type=color]{width:34px;height:34px;padding:2px;margin:0;border-radius:8px;cursor:pointer}
+.st.offs .n{color:var(--sub);font-weight:500}
+.offt td:first-child,.offt th:first-child{text-align:left}
+.offt input{width:20px;height:20px;margin:0;accent-color:var(--main)}
+.offt th.sat{color:#3f63b5}.offt th.sun{color:var(--warn)}
+.note{font-size:12px;color:var(--sub);margin-top:8px}
+.list td{text-align:left}
+.list td.n{text-align:right}
+.hide{display:none}
+/* ログイン・同期・ネット予約 */
+.login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.login .card{max-width:360px;width:100%}
+.login .logo{text-align:center;font-size:26px;letter-spacing:.22em;font-weight:600;color:var(--main);margin-bottom:6px}
+.topr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sync{font-size:12px;opacity:.8}
+.hbtn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--main);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:40;max-width:min(92vw,520px);box-shadow:0 6px 24px rgba(0,0,0,.2);line-height:1.6}
+.toast.bad{background:var(--warn)}
+.req{border:2px dashed var(--warn);border-radius:12px;padding:12px 14px;margin-top:10px;background:#fffaf8}
+.req .t{font-size:16px;font-weight:700}
+.req .m{font-size:14px;margin-top:2px}
+.req .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.req a{color:var(--main)}
+.mt input,.mt select{margin:0;padding:6px 8px;font-size:14px}
+.mt input[type=checkbox]{width:20px;height:20px;accent-color:var(--main)}
+.mt td{text-align:left;vertical-align:middle}
+.urlbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.urlbox code{background:#faf9f7;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;word-break:break-all;flex:1 1 260px}
+@media(max-width:640px){
+  main{padding:14px 10px 80px}
+  .rank .r{grid-template-columns:24px 56px 1fr 90px}
+  header{padding:14px 14px 0}
+  .lab{flex-basis:96px;padding:6px 8px}
+  .lab .nm{font-size:13px}
+  .lab .cap{flex-wrap:wrap;gap:4px;font-size:11px}
+  .rbtn{flex-direction:column}
+  .card{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="login" id="login">
+  <div class="card">
+    <div class="logo">MÏEU</div>
+    <p class="note" style="text-align:center;margin:0 0 14px">予約・売上管理</p>
+    <label>メールアドレス<input id="lEmail" type="email" autocomplete="username"></label>
+    <label style="margin-top:10px">パスワード<input id="lPass" type="password" autocomplete="current-password"></label>
+    <div style="margin-top:16px"><button class="btn" id="lBtn" style="width:100%">ログイン</button></div>
+    <div id="lMsg" class="msg"></div>
+  </div>
+</div>
+<header>
+  <div class="brand"><h1>MÏEU</h1><span>予約・売上管理</span>
+    <div class="topr"><span class="sync" id="sync"></span><button class="hbtn" id="logout">ログアウト</button></div></div>
+  <nav>
+    <button data-tab="yoyaku" class="on">予約</button>
+    <button data-tab="kaikei">会計</button>
+    <button data-tab="shukei">スタッフ別集計</button>
+    <button data-tab="shift">スタッフシフト</button>
+    <button data-tab="menu">メニュー・予約ページ</button>
+  </nav>
+</header>
+
+<main>
+  <div id="sbAlert" class="alert hide"></div>
+
+  <!-- 予約 -->
+  <section id="tab-yoyaku">
+    <div class="card hide" id="reqCard">
+      <h2>ネット予約（承認待ち）</h2>
+      <p class="note" style="margin:-4px 0 0">サロンボードの予定をふさいでから「承認」してください。承認すると予約表に入ります。お客様への確定のご連絡は、お電話かLINEでお願いします。</p>
+      <div id="reqList"></div>
+    </div>
+    <div class="card">
+      <h2>スケジュール</h2>
+      <div class="daybar">
+        <button class="arrow" id="vPrev">◀</button>
+        <span class="d" id="vLabel"></span>
+        <button class="arrow" id="vNext">▶</button>
+        <input type="date" id="vDate" style="width:auto;margin:0 0 0 8px">
+        <button class="btn sub sm" id="shopBtn" style="margin-left:auto"></button>
+      </div>
+      <div class="sbw"><div id="dayGrid"></div></div>
+      <div class="dstrip" id="dstrip"></div>
+      <p class="note"><span class="ic shi">指</span> 指名　<span class="ic new">新</span> 新規　<span class="ic sbn">SB</span> サロンボード未反映（赤枠）　<span class="ic pay">済</span> 会計済　灰色の枠＝予定<br>
+      予約をタップすると、サロンボード反映済みにする・会計する・取り消すを選べます。「受付可能数」は、そのスタッフが同じ時間に受けられる人数です。<br>
+      スタッフ名の下の「休みにする」で、その日だけ休みにできます（急な休み・振替出勤もここで）。月ごとの休みは「スタッフシフト」タブで入れられます。</p>
+    </div>
+
+  </section>
+
+  <!-- スタッフシフト -->
+  <section id="tab-shift" class="hide">
+    <div class="card">
+      <h2>スタッフの登録</h2>
+      <div id="staffList"></div>
+      <div class="row" style="margin-top:14px;align-items:flex-end">
+        <label>新しいスタッフの名前<input id="newStaff" maxlength="10" placeholder="例：さくら"></label>
+        <button class="btn" id="addStaff" style="flex:0 0 auto">追加する</button>
+      </div>
+      <div id="stMsg" class="msg"></div>
+      <p class="note">「外す」を押すと、予約表・シフト・会計の選択肢に出なくなります。これまでの予約と売上の記録は残り、集計にはその期間に売上がある場合だけ出ます。▲▼で予約表の並び順を変えられます。</p>
+    </div>
+    <div class="card">
+      <h2>スタッフシフト</h2>
+      <div class="daybar">
+        <button class="arrow" id="mPrev">◀</button>
+        <span class="d" id="mLabel"></span>
+        <button class="arrow" id="mNext">▶</button>
+        <button class="btn sub sm" id="mThis">今月</button>
+      </div>
+      <p class="note" style="margin:-4px 0 10px">マスをタップすると「休」になり、もう一度タップすると出勤に戻ります。店の行を「休」にすると、その日は店休日（全員休み）です。</p>
+      <div class="sbw"><table id="offMonth" class="mtab"></table></div>
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer;font-weight:600;font-size:14px">毎週決まった休みを入れる（定休日など）</summary>
+        <p class="note">チェックした曜日は、どの月も自動で「休」になります。月ごとの表で、その日だけ出勤に変えることもできます。</p>
+        <div class="scroll"><table id="offTable" class="offt"></table></div>
+      </details>
+    </div>
+
+    <div class="card" id="resForm">
+      <h2>予約を入れる</h2>
+      <p class="note" style="margin:-4px 0 10px">上の予約表の空いている場所をタップすると、担当と時間が自動で入ります。</p>
+      <div class="row">
+        <label>種類<select id="rType"><option value="res">予約</option><option value="blk">予定（休憩・famiiyu+出勤などで埋める）</option></select></label>
+        <label>日付<input type="date" id="rDate"></label>
+        <label>開始<select id="rStart"></select></label>
+        <label>所要時間<select id="rDur">
+          <option value="60">1時間</option><option value="90">1時間30分</option>
+          <option value="120" selected>2時間</option><option value="150">2時間30分</option>
+          <option value="180">3時間</option><option value="240">4時間</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>担当<select id="rStaff"></select></label>
+        <label><span id="rNameLab">お客様名</span><input id="rName" placeholder="例：山田 花子" list="custList"></label>
+        <label class="resOnly">メニュー<input id="rMenu" placeholder="例：カット＋カラー"></label>
+      </div>
+      <label class="chk resOnly"><input type="checkbox" id="rShimei" checked>指名あり</label>
+      <label class="chk resOnly"><input type="checkbox" id="rSB">サロンボードの予定をふさいだ（famiiyu+側で同じ時間に予約が入らないようにした）</label>
+      <div style="margin-top:14px"><button class="btn" id="rSave">予約を登録</button></div>
+      <div id="rMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- メニュー・予約ページ -->
+  <section id="tab-menu" class="hide">
+    <div class="card">
+      <h2>お客様用の予約ページ</h2>
+      <p class="note" style="margin:-4px 0 10px">このURLをインスタのプロフィールやLINEに貼ってください。空いている時間だけが表示され、届いた予約は「予約」タブで承認します。</p>
+      <div class="urlbox"><code id="bookUrl"></code><button class="btn sub sm" id="bookCopy">コピー</button><a class="btn sub sm" id="bookOpen" target="_blank" rel="noopener" style="text-decoration:none">開いてみる</a></div>
+      <p class="note">予約できるのは<b>翌日から60日先まで</b>です。お休み・予定（famiiyu+出勤など）・受付可能数は、予約表とシフトの設定がそのまま反映されます。</p>
+    </div>
+    <div class="card">
+      <h2>メニュー</h2>
+      <p class="note" style="margin:-4px 0 10px">変更はその場で保存されます。「予約ページに出す」を外したメニューは、お店の中だけで使えます（追加メニューやお電話受付のメニューなど）。料金を空にすると「要問い合わせ」になります。</p>
+      <div class="scroll"><table class="mt" id="menuTable"></table></div>
+      <div class="row" style="margin-top:14px;align-items:flex-end">
+        <label style="flex:0 1 120px">分類<input id="nmCat" placeholder="例：エクステ"></label>
+        <label style="flex:2 1 220px">メニュー名<input id="nmName" placeholder="例：羽エクステ 10本"></label>
+        <label style="flex:0 1 130px">料金（税込）<input id="nmPrice" type="number" inputmode="numeric" min="0"></label>
+        <label style="flex:0 1 130px">所要時間<select id="nmDur"></select></label>
+        <button class="btn" id="nmAdd" style="flex:0 0 auto">追加する</button>
+      </div>
+      <div id="mMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 会計 -->
+  <section id="tab-kaikei" class="hide">
+    <div class="card">
+      <h2>会計を入れる</h2>
+      <div class="row">
+        <label>予約から選ぶ<select id="kFrom"><option value="">（予約なし・手入力）</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>日付<input type="date" id="kDate"></label>
+        <label>担当スタイリスト<select id="kStaff"></select></label>
+        <label>お客様名<input id="kName" list="custList"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>技術（円）<input type="number" id="kTech" inputmode="numeric" min="0" placeholder="0"></label>
+        <label>店販（円）<input type="number" id="kRetail" inputmode="numeric" min="0" placeholder="0"></label>
+        <label>オプション（円）<input type="number" id="kOpt" inputmode="numeric" min="0" placeholder="0"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>新規／再来<select id="kNew"><option value="auto">自動で判定</option><option value="new">新規</option><option value="re">再来</option></select></label>
+        <label style="display:flex;align-items:flex-end"><span class="chk" style="margin:0 0 10px"><input type="checkbox" id="kShimei" checked>指名あり</span></label>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:12px;align-items:center">
+        <button class="btn" id="kSave">会計を登録</button>
+        <span>合計 <b id="kSum">0円</b></span>
+      </div>
+      <div id="kMsg" class="msg"></div>
+      <p class="note">「自動で判定」は、同じ名前のお客様が以前に会計済みなら再来、いなければ新規にします。</p>
+    </div>
+
+    <div class="card">
+      <h2>最近の会計</h2>
+      <div class="scroll"><table class="list" id="kList"></table></div>
+    </div>
+  </section>
+
+  <!-- 集計 -->
+  <section id="tab-shukei" class="hide">
+    <div class="card">
+      <h2>スタイリスト別集計</h2>
+      <div class="row" style="align-items:flex-end">
+        <label style="flex:0 1 180px">開始<input type="date" id="sFrom"></label>
+        <label style="flex:0 1 180px">終了<input type="date" id="sTo"></label>
+        <button class="btn sub sm" id="sThis">今月</button>
+        <button class="btn sub sm" id="sLast">先月</button>
+        <button class="btn sub sm" id="sCsv">CSVをコピー</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>店舗目標</h2>
+      <div class="kpis" id="kpis"></div>
+      <div class="goal">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin:12px 0 4px">
+          <span>目標 <input type="number" id="goal" style="width:120px;display:inline;padding:4px 8px;margin:0 4px">円</span>
+          <span id="goalPct"></span>
+        </div>
+        <div class="bar"><i id="goalBar" style="background:linear-gradient(90deg,#b8956a,#d8bb8f);width:0"></i></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>総売上ランキング</h2>
+      <div class="rank" id="rank"></div>
+    </div>
+
+    <div class="card">
+      <h2>集計表</h2>
+      <div class="scroll"><table id="sTable"></table></div>
+      <p class="note">サロンボードの「スタイリスト別集計」と同じ並びです。割引は入れていません。</p>
+    </div>
+  </section>
+
+  <div class="card hide" style="background:transparent;box-shadow:none;padding:0;text-align:right">
+    <button class="btn sub sm" id="seed">お試し用のデータを入れる</button>
+    <button class="btn sub sm" id="wipe">データを全部消す</button>
+  </div>
+</main>
+<datalist id="custList"></datalist>
+
+<script>
+const PALETTE=["#3d3a4b","#b8956a","#7a9aa8","#c48a8f","#8a9a6b","#9a7ab0","#c9a24a","#5f8fa0"];
+let STAFF=[];
+let db=null;
+function syncStaff(){STAFF=db.staff.filter(x=>x.on);}
+// 読み込んだデータに足りない項目を補う
+function normalizeDb(){
+  if(!db||typeof db!=="object"||!Array.isArray(db.res))db={res:[],sales:[],goal:1000000};
+  if(!Array.isArray(db.sales))db.sales=[];
+  if(typeof db.goal!=="number")db.goal=1000000;
+  if(!Array.isArray(db.staff))db.staff=["あさか","みくり","ももか","あやの"].map((n,i)=>({n,c:PALETTE[i],on:true}));
+  if(!db.cap)db.cap={"あさか":2,"みくり":1,"ももか":1,"あやの":1};
+  if(!db.off)db.off={shopWeek:[],staffWeek:{},day:{}};
+  if(!db.off.staffWeek)db.off.staffWeek={};
+  if(!db.off.day)db.off.day={};
+  if(!Array.isArray(db.off.shopWeek))db.off.shopWeek=[];
+  if(!db.adj)db.adj={};
+  syncStaff();
+}
+normalizeDb();
+const save=()=>scheduleSave();
+function ask(msg,ok,label="はい"){
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;inset:0;background:rgba(30,28,40,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px";
+  box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><p style="margin:0 0 16px;font-size:15px">${esc(msg)}</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sub" data-a="no">やめる</button><button class="btn" data-a="yes">${esc(label)}</button></div></div>`;
+  document.body.appendChild(box);
+  box.onclick=e=>{const a=e.target.dataset.a;if(!a&&e.target!==box)return;box.remove();if(a==="yes")ok();};
+}
+const $=id=>document.getElementById(id);
+const yen=n=>(Math.round(n)||0).toLocaleString()+"円";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const toMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const toHM=m=>pad(Math.floor(m/60))+":"+pad(m%60);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const staffColor=n=>(db.staff.find(s=>s.n===n)||{}).c||"#999";
+const OPEN=9*60, CLOSE=20*60;
+
+/* 初期化 */
+function fillStaffSel(){["rStaff","kStaff"].forEach(id=>{const v=$(id).value;$(id).innerHTML=STAFF.map(s=>`<option>${s.n}</option>`).join("");if(STAFF.some(s=>s.n===v))$(id).value=v;});}
+fillStaffSel();
+for(let m=OPEN;m<CLOSE;m+=30)$("rStart").insertAdjacentHTML("beforeend",`<option>${toHM(m)}</option>`);
+$("rStart").value="10:00";
+const today=ymd(new Date());
+$("rDate").value=$("vDate").value=$("kDate").value=today;
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  ["yoyaku","kaikei","shukei","shift","menu"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.tab));
+  renderAll();
+});
+
+function show(id,text,ok){const e=$(id);e.className="msg "+(ok?"ok":"err");e.innerHTML=text;}
+
+/* 予約 */
+const W=52, LH=88, SLOTS=(CLOSE-OPEN)/30;
+if(!db.cap)db.cap={"あさか":2,"みくり":1,"ももか":1,"あやの":1};
+if(!db.off)db.off={shopWeek:[],staffWeek:{},day:{}};
+const dow=d=>new Date(d+"T00:00").getDay();
+const dayOv=d=>db.off.day[d]||{};
+function shopOff(d){const o=dayOv(d);return typeof o.shop==="boolean"?o.shop:db.off.shopWeek.includes(dow(d));}
+function staffOff(d,n){
+  if(shopOff(d))return true;
+  const o=(dayOv(d).staff||{})[n];
+  return typeof o==="boolean"?o:(db.off.staffWeek[n]||[]).includes(dow(d));
+}
+function setDayOv(d,key,n,val){
+  const o=db.off.day[d]||(db.off.day[d]={});
+  if(key==="shop")o.shop=val;else{(o.staff||(o.staff={}))[n]=val;}
+  save();renderAll();
+}
+const cap=n=>db.cap[n]||1;
+const endOf=r=>toMin(r.start)+r.dur;
+const live=d=>db.res.filter(r=>r.date===d&&!r.cancel);
+const isBlk=r=>r.type==="blk";
+
+$("rType").onchange=()=>{
+  const b=$("rType").value==="blk";
+  document.querySelectorAll(".resOnly").forEach(e=>e.classList.toggle("hide",b));
+  $("rNameLab").textContent=b?"予定の内容":"お客様名";
+  $("rName").placeholder=b?"例：famiiyu+出勤／休憩":"例：山田 花子";
+};
+
+function conflicts(r){
+  const s=toMin(r.start),e=s+r.dur, msgs=[];
+  if(shopOff(r.date))return ["この日は店休日です。"];
+  if(!isBlk(r)&&staffOff(r.date,r.staff))return [`${esc(r.staff)}はこの日お休みです。`];
+  const same=live(r.date).filter(x=>x.id!==r.id&&toMin(x.start)<e&&s<endOf(x));
+  const fmt=x=>`${x.start}〜${toHM(endOf(x))} ${esc(x.staff)}（${esc(x.name)}${isBlk(x)?"":"様"}）`;
+  const mine=same.filter(x=>x.staff===r.staff);
+  const blk=mine.filter(isBlk);
+  if(blk.length)msgs.push("この時間は予定が入っています："+blk.map(fmt).join("、"));
+  if(!isBlk(r)){
+    for(let t=s;t<e;t+=30){
+      const i=(t-OPEN)/30;
+      if(baseRest(r.date,i)+adjOf(r.date,i)<=0){msgs.push(`${toHM(t)}は店舗の残り受付可能数が0です（＋で受付を増やせます）`);break;}
+    }
+  }
+  if(isBlk(r)){
+    const rs=mine.filter(x=>!isBlk(x));
+    if(rs.length)msgs.push("この時間には予約が入っています："+rs.map(fmt).join("、"));
+  }else{
+    for(let t=s;t<e;t+=30){
+      const n=mine.filter(x=>!isBlk(x)&&toMin(x.start)<t+30&&t<endOf(x)).length;
+      if(n>=cap(r.staff)){msgs.push(`${esc(r.staff)}の${toHM(t)}は受付可能数（${cap(r.staff)}人）がいっぱいです`);break;}
+    }
+  }
+  return msgs;
+}
+$("rSave").onclick=()=>{
+  const type=$("rType").value;
+  const r={id:uid(),type,date:$("rDate").value,start:$("rStart").value,dur:+$("rDur").value,
+    staff:$("rStaff").value,name:$("rName").value.trim(),
+    menu:type==="blk"?"":$("rMenu").value.trim(),shimei:type==="res"&&$("rShimei").checked,
+    sb:type==="blk"||$("rSB").checked,done:false,cancel:false};
+  if(!r.date||!r.name)return show("rMsg",type==="blk"?"日付と予定の内容を入れてください。":"日付とお客様名を入れてください。");
+  if(endOf(r)>CLOSE)return show("rMsg","閉店時間（20:00）を超えています。");
+  const c=conflicts(r);
+  if(c.length)return show("rMsg","<b>登録できません。</b><br>"+c.join("<br>"));
+  db.res.push(r);save();
+  show("rMsg",`登録しました。${r.sb?"":"<br><b>サロンボードで "+esc(r.staff)+" の "+r.date+" "+r.start+"〜"+toHM(endOf(r))+" をふさいでください。</b>"}`,true);
+  $("rName").value=$("rMenu").value="";$("rSB").checked=false;
+  $("vDate").value=r.date;renderAll();
+};
+function shiftDay(n){const d=new Date($("vDate").value+"T00:00");d.setDate(d.getDate()+n);$("vDate").value=ymd(d);renderDay();}
+$("vPrev").onclick=()=>shiftDay(-1);$("vNext").onclick=()=>shiftDay(1);
+$("vDate").onchange=renderDay;
+
+/* 残り受付可能数：自動計算＋手動調整 */
+if(!db.adj)db.adj={};
+let pend={}, pendDate=null;
+function baseRest(d,i){
+  const list=live(d), t=OPEN+i*30, on=x=>toMin(x.start)<t+30&&t<endOf(x);
+  return STAFF.reduce((a,s)=>a+(staffOff(d,s.n)||list.some(x=>x.staff===s.n&&isBlk(x)&&on(x))?0:
+    Math.max(0,cap(s.n)-list.filter(x=>!isBlk(x)&&x.staff===s.n&&on(x)).length)),0);
+}
+const adjOf=(d,i)=>(db.adj[d]||{})[i]||0;
+function bindAdj(d){
+  $("dayGrid").querySelectorAll("[data-adj]").forEach(b=>b.onclick=ev=>{
+    ev.stopPropagation();
+    const i=+b.dataset.adj, v=+b.dataset.v, cur=baseRest(d,i)+adjOf(d,i)+(pend[i]||0);
+    if(v<0&&cur<=0)return;
+    pend[i]=(pend[i]||0)+v;renderDay();
+  });
+  $("adjSet").onclick=()=>{
+    if(!Object.values(pend).some(v=>v))return;
+    const a=db.adj[d]||(db.adj[d]={});
+    Object.entries(pend).forEach(([i,v])=>{a[i]=(a[i]||0)+v;if(!a[i])delete a[i];});
+    pend={};save();renderDay();
+  };
+  $("adjBack").onclick=()=>{
+    if(Object.values(pend).some(v=>v)){pend={};renderDay();return;}
+    if(db.adj[d])ask("この日の手動調整をやめて、自動の数に戻しますか？",()=>{delete db.adj[d];save();renderDay();},"戻す");
+  };
+}
+
+function lanesFor(list,n){
+  const ends=[];
+  list.sort((a,b)=>toMin(a.start)-toMin(b.start)||b.dur-a.dur).forEach(r=>{
+    let i=ends.findIndex(e=>e<=toMin(r.start));
+    if(i<0){i=ends.length;ends.push(0);}
+    ends[i]=endOf(r);r._lane=i;
+  });
+  return Math.max(n,ends.length,1);
+}
+function renderDay(){
+  const d=$("vDate").value, dd=new Date(d+"T00:00"), W7="日月火水木金土";
+  $("vLabel").innerHTML=`${dd.getMonth()+1}月${dd.getDate()}日（${W7[dd.getDay()]}）`+(shopOff(d)?' <span class="shopoff">店休日</span>':"");
+  $("shopBtn").textContent=shopOff(d)?"この日は営業する":"この日を店休日にする";
+  $("shopBtn").onclick=()=>shopOff(d)?setDayOv(d,"shop",null,false):ask("この日を店休日にしますか？ 全員お休みになり、予約が入らなくなります。",()=>setDayOv(d,"shop",null,true),"店休日にする");
+  const list=live(d), res=list.filter(r=>!isBlk(r));
+  if(pendDate!==d){pend={};pendDate=d;}
+  const cnt=[],rest=[];
+  for(let i=0;i<SLOTS;i++){
+    const t=OPEN+i*30, on=x=>toMin(x.start)<t+30&&t<endOf(x);
+    cnt.push(res.filter(on).length);
+    rest.push(Math.max(0,baseRest(d,i)+adjOf(d,i)+(pend[i]||0)));
+  }
+  const hasPend=Object.values(pend).some(v=>v), hasAdj=Object.values(db.adj[d]||{}).some(v=>v);
+  const nowM=d===today?new Date().getHours()*60+new Date().getMinutes():-1;
+  const nowLine=nowM>OPEN&&nowM<CLOSE?`<div class="now" style="left:${(nowM-OPEN)/30*W}px"></div>`:"";
+  let h=`<div class="tl">
+    <div class="tr"><div class="lab"></div><div class="cells hd">${Array.from({length:SLOTS/2},(_,i)=>`<div>${OPEN/60+i}:00</div>`).join("")}</div></div>
+    <div class="tr"><div class="lab"><b>予約数</b></div><div class="cells">${cnt.map(n=>`<div>${n}</div>`).join("")}</div></div>
+    <div class="tr"><div class="lab"><b>残り受付可能数</b>
+      <div class="rbtn"><button class="btn sub sm" id="adjBack">戻す</button><button class="btn sm ${hasPend?"gold":""}" id="adjSet">設定</button></div>
+      <div class="rstat">${hasPend?"<span style='color:var(--warn)'>未設定の変更あり</span>":hasAdj?"手動で調整中":"自動"}</div></div>
+      <div class="cells rest">${rest.map((n,i)=>{const ch=(pend[i]||0)+adjOf(d,i);
+        return `<div class="${ch?"chg":""}"><button data-adj="${i}" data-v="1">＋</button><span class="${n?"":"zero"}">${n}</span><button data-adj="${i}" data-v="-1" ${n?"":"disabled"}>−</button></div>`;}).join("")}</div></div>`;
+  STAFF.forEach(s=>{
+    const mine=list.filter(r=>r.staff===s.n), L=lanesFor(mine,cap(s.n));
+    h+=`<div class="tr"><div class="lab"><div class="nm"><span class="dot" style="background:${s.c}"></span>${s.n}</div>
+      <div class="cap">受付 <b>${cap(s.n)}</b><button data-cap="${s.n}" data-v="-1">−</button><button data-cap="${s.n}" data-v="1">＋</button></div>
+      ${shopOff(d)?"":`<button class="offb ${staffOff(d,s.n)?"is":""}" data-off="${s.n}">${staffOff(d,s.n)?"休み → 出勤にする":"休みにする"}</button>`}</div>
+      <div class="track ${staffOff(d,s.n)?"off":""}" data-staff="${s.n}" style="height:${L*LH}px">${nowLine}${staffOff(d,s.n)?`<span class="offmark">${shopOff(d)?"店休日":"休み"}</span>`:""}
+      ${Array.from({length:L},(_,i)=>`<div class="lane" style="top:${(i+1)*LH-1}px"></div>`).join("")}`;
+    mine.forEach(r=>{
+      const left=(toMin(r.start)-OPEN)/30*W+2, wd=r.dur/30*W-4, top=r._lane*LH+3;
+      const isNew=!isBlk(r)&&!db.sales.some(x=>x.name===r.name&&x.date<r.date);
+      const ics=isBlk(r)?"":`<div class="ics">${r.shimei?'<span class="ic shi">指</span>':""}${isNew?'<span class="ic new">新</span>':""}${r.sb?"":'<span class="ic sbn">SB</span>'}${r.done?'<span class="ic pay">済</span>':""}</div>`;
+      h+=`<div class="ev ${isBlk(r)?"blk":""} ${!isBlk(r)&&!r.sb?"nosb":""} ${r.done?"done":""}" data-id="${r.id}"
+        style="left:${left}px;width:${wd}px;top:${top}px;height:${LH-6}px;${isBlk(r)?"":`border-left:4px solid ${s.c}`}">
+        ${ics}<div class="who">${esc(r.name)}${isBlk(r)?"":" 様"}</div>
+        ${isBlk(r)?"":`<div class="mu">${esc(r.menu)||"（メニュー未入力）"}</div>`}
+        <div class="mn">${r.start}〜${toHM(endOf(r))}</div></div>`;
+    });
+    h+=`</div></div>`;
+  });
+  $("dayGrid").innerHTML=h+"</div>";
+  bindAdj(d);
+  $("dayGrid").querySelectorAll("[data-off]").forEach(b=>b.onclick=ev=>{
+    ev.stopPropagation();const n=b.dataset.off;
+    if(staffOff(d,n)){setDayOv(d,"staff",n,false);return;}
+    const has=live(d).some(r=>r.staff===n&&!isBlk(r));
+    ask(has?`${n}はこの日に予約が入っています。休みにしても予約は消えません。休みにしますか？`:`${n}をこの日お休みにしますか？`,()=>setDayOv(d,"staff",n,true),"休みにする");
+  });
+  $("dayGrid").querySelectorAll(".ev").forEach(e=>e.onclick=ev=>{ev.stopPropagation();resMenu(e.dataset.id);});
+  $("dayGrid").querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{
+    const n=b.dataset.cap;db.cap[n]=Math.min(4,Math.max(1,cap(n)+Number(b.dataset.v)));save();renderDay();
+  });
+  $("dayGrid").querySelectorAll(".track").forEach(t=>t.onclick=ev=>{
+    const x=ev.clientX-t.getBoundingClientRect().left;
+    const m=OPEN+Math.min(SLOTS-1,Math.max(0,Math.floor(x/W)))*30;
+    $("rType").value="res";$("rType").onchange();
+    $("rDate").value=d;$("rStaff").value=t.dataset.staff;$("rStart").value=toHM(m);
+    $("rName").focus();$("resForm").scrollIntoView({behavior:"smooth"});
+  });
+  const ds=$("dstrip"), base=new Date(today+"T00:00");
+  let sh=`<button data-d="${today}">今日</button><button data-s="-1">前の日</button>`;
+  for(let i=-2;i<12;i++){const x=new Date(base);x.setDate(x.getDate()+i);const v=ymd(x);
+    sh+=`<button data-d="${v}" class="${v===d?"on":""} ${shopOff(v)?"off":""} ${x.getDay()===6?"sat":x.getDay()===0?"sun":""}">${x.getDate()}</button>`;}
+  ds.innerHTML=sh+`<button data-s="1">次の日</button>`;
+  ds.querySelectorAll("button").forEach(b=>b.onclick=()=>{b.dataset.s?shiftDay(+b.dataset.s):($("vDate").value=b.dataset.d,renderDay());});
+}
+function resMenu(id){
+  const r=db.res.find(x=>x.id===id), blk=isBlk(r);
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;inset:0;background:rgba(30,28,40,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px";
+  box.innerHTML=`<div class="card" style="max-width:380px;width:100%">
+    <h2>${esc(r.name)}${blk?"（予定）":"様"}</h2>
+    <p style="margin:0 0 12px;font-size:14px">${r.date} ${r.start}〜${toHM(endOf(r))}<br>${esc(r.staff)}${blk?"":"／"+esc(r.menu)}</p>
+    <div style="display:grid;gap:8px">
+      ${blk?"":`<button class="btn ${r.sb?"sub":"gold"}" data-a="sb">${r.sb?"サロンボード反映を取り消す":"サロンボードをふさいだ"}</button>`}
+      ${blk||r.done?"":`<button class="btn" data-a="pay">この予約の会計をする</button>`}
+      <button class="btn sub" data-a="cancel">${blk?"予定を消す":"予約を取り消す"}</button>
+      <button class="btn sub" data-a="close">閉じる</button>
+    </div></div>`;
+  document.body.appendChild(box);
+  box.onclick=ev=>{
+    const a=ev.target.dataset.a; if(!a&&ev.target!==box)return;
+    if(a==="sb"){r.sb=!r.sb;save();}
+    if(a==="cancel"){r.cancel=true;save();}
+    if(a==="pay"){document.querySelector('nav button[data-tab="kaikei"]').click();$("kFrom").value=r.id;$("kFrom").onchange();}
+    box.remove();renderAll();
+  };
+}
+function renderAlert(){
+  const ng=db.res.filter(r=>!r.cancel&&!isBlk(r)&&!r.sb&&r.date>=today).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  $("sbAlert").classList.toggle("hide",!ng.length);
+  if(ng.length)$("sbAlert").innerHTML=`<b>サロンボードをまだふさいでいない予約が ${ng.length}件 あります</b><br>`+
+    ng.slice(0,5).map(r=>`${r.date} ${r.start}〜${toHM(endOf(r))}　${esc(r.staff)}`).join("<br>")+(ng.length>5?"<br>ほか":"");
+}
+
+/* 会計 */
+function renderKFrom(){
+  const open=db.res.filter(r=>!r.cancel&&!r.done&&r.type!=="blk").sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const cur=$("kFrom").value;
+  $("kFrom").innerHTML=`<option value="">（予約なし・手入力）</option>`+open.map(r=>`<option value="${r.id}">${r.date} ${r.start} ${esc(r.name)}様（${esc(r.staff)}）</option>`).join("");
+  $("kFrom").value=open.some(r=>r.id===cur)?cur:"";
+}
+$("kFrom").onchange=()=>{
+  const r=db.res.find(x=>x.id===$("kFrom").value); if(!r)return;
+  $("kDate").value=r.date;$("kStaff").value=r.staff;$("kName").value=r.name;$("kShimei").checked=!!r.shimei;
+};
+["kTech","kRetail","kOpt"].forEach(id=>$(id).oninput=()=>$("kSum").textContent=yen(num("kTech")+num("kRetail")+num("kOpt")));
+function num(id){const v=Math.floor(Number($(id).value));return v>0&&v<10000000?v:0;}
+$("kSave").onclick=()=>{
+  const name=$("kName").value.trim(), date=$("kDate").value;
+  if(!date||!name)return show("kMsg","日付とお客様名を入れてください。");
+  const s={id:uid(),date,staff:$("kStaff").value,name,tech:num("kTech"),retail:num("kRetail"),opt:num("kOpt"),
+    shimei:$("kShimei").checked,resId:$("kFrom").value||null};
+  if(s.tech+s.retail+s.opt===0)return show("kMsg","金額を入れてください。");
+  const m=$("kNew").value;
+  s.isNew=m==="auto"?!db.sales.some(x=>x.name===name&&x.date<=date):m==="new";
+  db.sales.push(s);
+  if(s.resId){const r=db.res.find(x=>x.id===s.resId);if(r)r.done=true;}
+  save();
+  show("kMsg",`${esc(name)}様 ${yen(s.tech+s.retail+s.opt)}（${s.isNew?"新規":"再来"}）を登録しました。`,true);
+  ["kTech","kRetail","kOpt","kName"].forEach(id=>$(id).value="");$("kSum").textContent="0円";$("kNew").value="auto";
+  renderAll();
+};
+function renderKList(){
+  const l=[...db.sales].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
+  $("kList").innerHTML=`<tr><th>日付</th><th>担当</th><th>お客様</th><th>区分</th><th class="n">合計</th><th></th></tr>`+
+   (l.length?l.map(s=>`<tr><td>${s.date}</td><td><span class="dot" style="background:${staffColor(s.staff)}"></span>${esc(s.staff)}</td><td>${esc(s.name)}様</td>
+   <td><span class="tag ${s.isNew?"gold":""}">${s.isNew?"新規":"再来"}</span> ${s.shimei?'<span class="tag">指名</span>':""}</td>
+   <td class="n">${yen(s.tech+s.retail+s.opt)}</td><td><button class="btn sub sm" data-del="${s.id}">取消</button></td></tr>`).join("")
+   :`<tr><td colspan="6" style="color:var(--sub)">まだありません</td></tr>`);
+  $("kList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>ask("この会計を取り消しますか？",()=>{
+    const s=db.sales.find(x=>x.id===b.dataset.del);
+    if(s&&s.resId){const r=db.res.find(x=>x.id===s.resId);if(r)r.done=false;}
+    db.sales=db.sales.filter(x=>x.id!==b.dataset.del);save();renderAll();
+  },"取り消す"));
+  $("custList").innerHTML=[...new Set(db.sales.map(s=>s.name).concat(db.res.map(r=>r.name)))].map(n=>`<option value="${esc(n)}">`).join("");
+}
+
+/* 集計 */
+function setMonth(off){
+  const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);
+  const e=new Date(d.getFullYear(),d.getMonth()+1,0);
+  $("sFrom").value=ymd(d);$("sTo").value=ymd(e);renderShukei();
+}
+$("sThis").onclick=()=>setMonth(0);$("sLast").onclick=()=>setMonth(-1);
+$("sFrom").onchange=$("sTo").onchange=renderShukei;
+$("goal").onchange=()=>{db.goal=Math.max(0,Number($("goal").value)||0);save();renderShukei();};
+
+function agg(){
+  const f=$("sFrom").value,t=$("sTo").value;
+  const L=db.sales.filter(s=>s.date>=f&&s.date<=t);
+  const one=arr=>{
+    const o={tech:0,retail:0,opt:0,cnt:arr.length,nw:0,re:0,stech:0,sretail:0,sopt:0,scnt:0};
+    arr.forEach(s=>{o.tech+=s.tech;o.retail+=s.retail;o.opt+=s.opt;s.isNew?o.nw++:o.re++;
+      if(s.shimei){o.stech+=s.tech;o.sretail+=s.retail;o.sopt+=s.opt;o.scnt++;}});
+    o.total=o.tech+o.retail+o.opt;o.unit=o.cnt?o.total/o.cnt:0;o.stotal=o.stech+o.sretail+o.sopt;return o;
+  };
+  const list=db.staff.filter(s=>s.on||L.some(x=>x.staff===s.n));
+  return {rows:list.map(s=>({n:s.n,c:s.c,...one(L.filter(x=>x.staff===s.n))})),all:one(L)};
+}
+function renderShukei(){
+  const {rows,all}=agg();
+  $("goal").value=db.goal;
+  const pct=db.goal?Math.min(100,all.total/db.goal*100):0;
+  $("goalBar").style.width=pct+"%";
+  $("goalPct").textContent=db.goal?`達成率 ${Math.round(all.total/db.goal*100)}%　あと ${yen(Math.max(0,db.goal-all.total))}`:"";
+  $("kpis").innerHTML=[["店舗の総売上",yen(all.total)],["客単価",yen(all.unit)],["総客数",all.cnt+"人"],["新規／再来",all.nw+"／"+all.re]]
+    .map(([a,b])=>`<div class="kpi"><small>${a}</small><div>${b}</div></div>`).join("");
+  const max=Math.max(1,...rows.map(r=>r.total));
+  $("rank").innerHTML=[...rows].sort((a,b)=>b.total-a.total).map((r,i)=>`<div class="r"><span class="no">${i+1}</span>
+    <span><span class="dot" style="background:${r.c}"></span>${r.n}</span>
+    <div class="bar"><i style="width:${r.total/max*100}%;background:${r.c}"></i></div><span class="v">${yen(r.total)}</span></div>`).join("");
+  const tr=(name,o,cls="")=>`<tr class="${cls}"><td>${name}</td><td>${yen(o.total)}</td><td>${yen(o.tech)}</td><td>${yen(o.retail)}</td><td>${yen(o.opt)}</td>
+    <td>${yen(o.unit)}</td><td>${o.cnt}</td><td>${o.nw}</td><td>${o.re}</td>
+    <td>${yen(o.stotal)}</td><td>${yen(o.stech)}</td><td>${yen(o.sretail)}</td><td>${yen(o.sopt)}</td><td>${o.scnt}</td></tr>`;
+  $("sTable").innerHTML=`<tr><th rowspan="2">スタイリスト</th><th class="grp-a" rowspan="2">総売上</th><th class="grp-a" colspan="3" style="text-align:center">内訳</th><th class="grp-a" rowspan="2">客単価</th>
+    <th class="grp-b" rowspan="2">総客数</th><th class="grp-b" colspan="2" style="text-align:center">内訳</th>
+    <th class="grp-c" rowspan="2">指名売上</th><th class="grp-c" colspan="3" style="text-align:center">内訳</th><th class="grp-c" rowspan="2">指名数</th></tr>
+    <tr><th class="grp-a">技術</th><th class="grp-a">店販</th><th class="grp-a">オプション</th><th class="grp-b">新規</th><th class="grp-b">再来</th>
+    <th class="grp-c">技術</th><th class="grp-c">店販</th><th class="grp-c">オプション</th></tr>`+
+    rows.map(r=>tr(`<span class="dot" style="background:${r.c}"></span>${r.n}`,r)).join("")+tr("店舗全体",all,"total");
+}
+$("sCsv").onclick=()=>{
+  const {rows,all}=agg();
+  const head=["スタイリスト","総売上","技術","店販","オプション","客単価","総客数","新規","再来","指名売上","指名技術","指名店販","指名オプション","指名数"];
+  const line=(n,o)=>[n,o.total,o.tech,o.retail,o.opt,Math.round(o.unit),o.cnt,o.nw,o.re,o.stotal,o.stech,o.sretail,o.sopt,o.scnt].join(",");
+  const csv="﻿"+[head.join(","),...rows.map(r=>line(r.n,r)),line("店舗全体",all)].join("\n");
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;inset:0;background:rgba(30,28,40,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px";
+  box.innerHTML=`<div class="card" style="max-width:520px;width:100%"><h2>集計表（CSV）</h2>
+    <p class="note" style="margin-top:0">コピーして、メモやスプレッドシートに貼り付けてください。</p>
+    <textarea readonly style="width:100%;height:160px;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:8px"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn sub" data-a="close">閉じる</button><button class="btn" data-a="copy">コピー</button></div></div>`;
+  const ta=box.querySelector("textarea");ta.value=csv.slice(1);
+  document.body.appendChild(box);
+  box.onclick=e=>{const a=e.target.dataset.a;
+    if(a==="copy"){navigator.clipboard.writeText(ta.value).then(()=>e.target.textContent="コピーしました").catch(()=>{ta.select();e.target.textContent="選んだ文字をコピーしてください";});return;}
+    if(a==="close"||e.target===box)box.remove();};
+};
+
+/* お試しデータ */
+$("seed").onclick=()=>ask("お試し用のデータを追加します。よろしいですか？",seedData,"追加する");
+function seedData(){
+  const names=["お試しA","お試しB","お試しC","お試しD","お試しE","お試しF","お試しG","お試しH"];
+  const d0=new Date();d0.setDate(1);
+  for(let i=0;i<28;i++){
+    const d=new Date(d0);d.setDate(1+(i%Math.max(1,new Date().getDate())));
+    const st=STAFF[i%Math.max(1,STAFF.length)].n, nm=names[(i*3)%8];
+    const s={id:uid(),date:ymd(d),staff:st,name:nm,tech:[8800,13200,16500,22000,9900][i%5],retail:i%3?0:3520,opt:i%4?0:1100,shimei:i%5!==0,resId:null};
+    s.isNew=!db.sales.some(x=>x.name===nm);db.sales.push(s);
+  }
+  const t=new Date();t.setDate(t.getDate()+1);
+  db.res.push({id:uid(),type:"res",date:ymd(t),start:"10:00",dur:120,staff:"みくり",name:"お試しI",menu:"カット＋カラー",shimei:true,sb:false,done:false,cancel:false});
+  db.res.push({id:uid(),type:"res",date:today,start:"09:00",dur:180,staff:"あさか",name:"お試しK",menu:"カラー＋トリートメント",shimei:true,sb:true,done:false,cancel:false});
+  db.res.push({id:uid(),type:"blk",date:today,start:"16:00",dur:120,staff:"ももか",name:"famiiyu+出勤",menu:"",shimei:false,sb:true,done:false,cancel:false});
+  db.res.push({id:uid(),date:today,start:"13:00",dur:90,staff:"あさか",type:"res",name:"お試しJ",menu:"カット",shimei:false,sb:true,done:false,cancel:false});
+  save();renderAll();
+};
+$("wipe").onclick=()=>ask("予約・会計のデータをすべて消します。元に戻せません。よろしいですか？",()=>{db={res:[],sales:[],goal:1000000,cap:db.cap,adj:{},off:db.off};save();renderAll();},"消す");
+
+function renderOff(){
+  const W7="日月火水木金土", order=[1,2,3,4,5,6,0];
+  const cell=(on,attr)=>`<td><input type="checkbox" ${attr} ${on?"checked":""}></td>`;
+  $("offTable").innerHTML=`<tr><th></th>${order.map(i=>`<th class="${i===6?"sat":i===0?"sun":""}">${W7[i]}</th>`).join("")}</tr>`+
+    `<tr><td><b>店の定休日</b></td>${order.map(i=>cell(db.off.shopWeek.includes(i),`data-w="${i}"`)).join("")}</tr>`+
+    STAFF.map(s=>`<tr><td><span class="dot" style="background:${s.c}"></span>${s.n}</td>${order.map(i=>cell((db.off.staffWeek[s.n]||[]).includes(i),`data-w="${i}" data-s="${s.n}"`)).join("")}</tr>`).join("");
+  $("offTable").querySelectorAll("input").forEach(c=>c.onchange=()=>{
+    const w=+c.dataset.w, n=c.dataset.s;
+    const arr=n?(db.off.staffWeek[n]||(db.off.staffWeek[n]=[])):db.off.shopWeek;
+    const i=arr.indexOf(w); if(c.checked&&i<0)arr.push(w); if(!c.checked&&i>=0)arr.splice(i,1);
+    save();renderAll();
+  });
+}
+let offYM=today.slice(0,7);
+function shiftYM(n){const [y,m]=offYM.split("-").map(Number);const d=new Date(y,m-1+n,1);offYM=d.getFullYear()+"-"+pad(d.getMonth()+1);renderMonth();}
+$("mPrev").onclick=()=>shiftYM(-1);$("mNext").onclick=()=>shiftYM(1);$("mThis").onclick=()=>{offYM=today.slice(0,7);renderMonth();};
+function renderMonth(){
+  const [y,m]=offYM.split("-").map(Number), last=new Date(y,m,0).getDate(), W7="日月火水木金土";
+  $("mLabel").textContent=`${y}年${m}月`;
+  const days=Array.from({length:last},(_,i)=>`${offYM}-${pad(i+1)}`);
+  const ovS=d=>typeof dayOv(d).shop==="boolean", ovP=(d,n)=>typeof (dayOv(d).staff||{})[n]==="boolean";
+  let h=`<tr><th class="nm"></th>${days.map((d,i)=>{const w=dow(d);return `<th class="${w===6?"sat":w===0?"sun":""} ${d===today?"today":""}">${i+1}<small>${W7[w]}</small></th>`;}).join("")}<th class="cnt">出勤日数</th></tr>`;
+  h+=`<tr><td class="nm">店</td>${days.map(d=>`<td><button data-md="${d}" class="${shopOff(d)?"is":""} ${ovS(d)?"ov":""}">${shopOff(d)?"休":""}</button></td>`).join("")}<td class="cnt">営業 ${days.filter(d=>!shopOff(d)).length}日</td></tr>`;
+  STAFF.forEach(s=>{
+    h+=`<tr><td class="nm"><span class="dot" style="background:${s.c}"></span>${s.n}</td>${days.map(d=>{
+      if(shopOff(d))return `<td><button class="shop" disabled>店休</button></td>`;
+      const off=staffOff(d,s.n);
+      return `<td><button data-md="${d}" data-ms="${s.n}" class="${off?"is":""} ${ovP(d,s.n)?"ov":""}">${off?"休":""}</button></td>`;}).join("")}
+      <td class="cnt">${days.filter(d=>!staffOff(d,s.n)).length}日</td></tr>`;
+  });
+  $("offMonth").innerHTML=h;
+  $("offMonth").querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{
+    const d=b.dataset.md, n=b.dataset.ms;
+    if(!n){
+      if(!shopOff(d)&&live(d).some(r=>!isBlk(r)))return ask(`${d}は予約が入っています。店休日にしても予約は消えません。店休日にしますか？`,()=>setDayOv(d,"shop",null,true),"店休日にする");
+      return setDayOv(d,"shop",null,!shopOff(d));
+    }
+    if(!staffOff(d,n)&&live(d).some(r=>r.staff===n&&!isBlk(r)))return ask(`${n}は${d}に予約が入っています。休みにしても予約は消えません。休みにしますか？`,()=>setDayOv(d,"staff",n,true),"休みにする");
+    setDayOv(d,"staff",n,!staffOff(d,n));
+  });
+}
+function renderStaffAdmin(){
+  const act=db.staff.filter(s=>s.on), out=db.staff.filter(s=>!s.on);
+  const used=n=>db.res.some(r=>r.staff===n)||db.sales.some(x=>x.staff===n);
+  $("staffList").innerHTML=act.map((s,i)=>`<div class="st"><input type="color" value="${s.c}" data-col="${s.n}" title="色を変える">
+      <span class="n">${s.n}</span>
+      <button class="btn sub sm" data-mv="${s.n}" data-v="-1" ${i?"":"disabled"}>▲</button>
+      <button class="btn sub sm" data-mv="${s.n}" data-v="1" ${i<act.length-1?"":"disabled"}>▼</button>
+      <button class="btn sub sm" data-out="${s.n}">外す</button></div>`).join("")+
+    (out.length?`<p class="note" style="margin-top:14px">外したスタッフ</p>`+out.map(s=>`<div class="st offs"><span class="dot" style="background:${s.c}"></span><span class="n">${s.n}</span>
+      <button class="btn sub sm" data-back="${s.n}">戻す</button>${used(s.n)?"":`<button class="btn sub sm" data-del="${s.n}">完全に消す</button>`}</div>`).join(""):"");
+  const find=n=>db.staff.find(s=>s.n===n);
+  $("staffList").querySelectorAll("[data-col]").forEach(c=>c.onchange=()=>{find(c.dataset.col).c=c.value;save();renderAll();});
+  $("staffList").querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{
+    const a=db.staff.filter(s=>s.on), i=a.findIndex(s=>s.n===b.dataset.mv), j=i+Number(b.dataset.v);
+    if(j<0||j>=a.length)return;
+    const x=db.staff.indexOf(a[i]), y=db.staff.indexOf(a[j]); [db.staff[x],db.staff[y]]=[db.staff[y],db.staff[x]];
+    save();renderAll();
+  });
+  $("staffList").querySelectorAll("[data-out]").forEach(b=>b.onclick=()=>{
+    const n=b.dataset.out;
+    if(db.staff.filter(s=>s.on).length<=1)return show("stMsg","スタッフを0人にはできません。");
+    const fut=db.res.filter(r=>r.staff===n&&!r.cancel&&!isBlk(r)&&r.date>=today).length;
+    ask(`${n}を外しますか？`+(fut?` これから先の予約が${fut}件あります。外すと予約表に出なくなるので、先に担当を変えるか取り消してください。`:" 記録は残ります。"),()=>{find(n).on=false;save();renderAll();},"外す");
+  });
+  $("staffList").querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{find(b.dataset.back).on=true;save();renderAll();});
+  $("staffList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>ask(`${b.dataset.del}を一覧から完全に消しますか？`,()=>{
+    db.staff=db.staff.filter(s=>s.n!==b.dataset.del);save();renderAll();},"消す"));
+}
+$("addStaff").onclick=()=>{
+  const n=$("newStaff").value.trim();
+  if(!/^[^<>"'&\s]{1,10}$/.test(n))return show("stMsg","名前は10文字以内で入れてください（空白や記号 < > \" ' & は使えません）。");
+  const ex=db.staff.find(s=>s.n===n);
+  if(ex&&ex.on)return show("stMsg",`${n}はすでに登録されています。`);
+  if(ex){ex.on=true;}else{db.staff.push({n,c:PALETTE[db.staff.length%PALETTE.length],on:true});db.cap[n]=1;}
+  $("newStaff").value="";save();renderAll();show("stMsg",`${n}を追加しました。予約表とシフトに出ます。`,true);
+};
+function renderAll(){syncStaff();fillStaffSel();renderStaffAdmin();renderOff();renderMonth();renderAlert();renderDay();renderKFrom();renderKList();renderShukei();}
+/* ============================================================
+   ネット保存（Supabase）・ログイン・ネット予約
+   ============================================================ */
+const CFG=window.MIEU_CONFIG||{};
+const sb=(window.supabase&&CFG.url&&CFG.key&&!String(CFG.key).includes("ここに"))?window.supabase.createClient(CFG.url,CFG.key):null;
+const LEAD=1, HORIZON=60;          // 予約ページ：翌日〜60日先
+let stateAt=null, saveTimer=null, started=false, REQ=[], MENUS=[];
+
+function notice(msg,bad){
+  const t=document.createElement("div");t.className="toast"+(bad?" bad":"");t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),bad?7000:4500);
+}
+function setSync(t,bad){$("sync").textContent=t;$("sync").style.color=bad?"#ffc2b6":"";}
+const durLabel=m=>m?((m>=60?Math.floor(m/60)+"時間":"")+(m%60?m%60+"分":"")):"なし";
+
+// 予約ページに渡す空き情報（数字だけ。お客様の名前は入れない）
+function buildPublic(){
+  const days={}, base=new Date(today+"T00:00");
+  for(let k=0;k<=HORIZON;k++){
+    const x=new Date(base);x.setDate(x.getDate()+k);const d=ymd(x);
+    if(shopOff(d))continue;
+    const list=live(d), staff={}, shop=[];
+    STAFF.forEach(s=>{
+      if(staffOff(d,s.n))return;
+      const arr=[];
+      for(let i=0;i<SLOTS;i++){
+        const t=OPEN+i*30, on=y=>toMin(y.start)<t+30&&t<endOf(y);
+        const blocked=list.some(y=>y.staff===s.n&&isBlk(y)&&on(y));
+        arr.push(blocked?0:Math.max(0,cap(s.n)-list.filter(y=>!isBlk(y)&&y.staff===s.n&&on(y)).length));
+      }
+      staff[s.n]=arr;
+    });
+    for(let i=0;i<SLOTS;i++)shop.push(Math.max(0,baseRest(d,i)+adjOf(d,i)));
+    days[d]={staff,shop};
+  }
+  return {open:OPEN,close:CLOSE,lead:LEAD,horizon:HORIZON,staff:STAFF.map(s=>s.n),days,at:new Date().toISOString()};
+}
+async function publish(){
+  const {error}=await sb.from("mieu_public").upsert({id:1,data:buildPublic(),updated_at:new Date().toISOString()});
+  if(error)throw error;
+}
+async function loadState(){
+  const {data,error}=await sb.from("mieu_state").select("data,updated_at").eq("id",1).maybeSingle();
+  if(error)throw error;
+  db=data?data.data:null;stateAt=data?data.updated_at:null;normalizeDb();
+  return !!data;
+}
+function scheduleSave(){
+  if(!started)return;
+  clearTimeout(saveTimer);setSync("保存中…");
+  saveTimer=setTimeout(pushState,400);
+}
+async function pushState(){
+  clearTimeout(saveTimer);saveTimer=null;
+  try{
+    const {data:cur,error:e1}=await sb.from("mieu_state").select("updated_at").eq("id",1).maybeSingle();
+    if(e1)throw e1;
+    if(cur&&stateAt&&cur.updated_at!==stateAt){
+      await loadState();renderAll();setSync("最新を読み込みました");
+      notice("別の端末で変更があったため、最新の状態を読み込みました。今の操作をもう一度お願いします。",true);
+      return false;
+    }
+    const {data,error}=await sb.from("mieu_state").upsert({id:1,data:db,updated_at:new Date().toISOString()}).select("updated_at").single();
+    if(error)throw error;
+    stateAt=data.updated_at;
+    await publish();
+    setSync("保存済み");return true;
+  }catch(e){
+    console.error(e);setSync("保存できませんでした",true);
+    notice("保存できませんでした。通信状況を確認してください。Supabaseが一時停止している場合は、管理画面で再開（Resume）してください。",true);
+    return false;
+  }
+}
+async function refreshIfStale(){
+  if(!started||saveTimer)return;
+  try{
+    const {data}=await sb.from("mieu_state").select("updated_at").eq("id",1).maybeSingle();
+    if(data&&data.updated_at!==stateAt){await loadState();renderAll();}
+    loadRequests();
+  }catch(e){}
+}
+
+/* ---- ネット予約（承認待ち） ---- */
+async function loadRequests(){
+  const {data,error}=await sb.from("mieu_requests").select("*").eq("status","pending").order("date").order("start_min");
+  if(error)return;
+  REQ=data||[];renderReq();
+}
+function renderReq(){
+  $("reqCard").classList.toggle("hide",!REQ.length);
+  const W7="日月火水木金土";
+  $("reqList").innerHTML=REQ.map(q=>{
+    const dd=new Date(q.date+"T00:00");
+    return `<div class="req">
+      <div class="t">${esc(q.name)} 様　${dd.getMonth()+1}/${dd.getDate()}（${W7[dd.getDay()]}） ${toHM(q.start_min)}〜${toHM(q.start_min+q.dur)}</div>
+      <div class="m">${esc(q.menu)}　／　担当 <b>${esc(q.staff)}</b>${q.omakase?"（おまかせ）":"（指名）"}</div>
+      <div class="m">電話 <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a>${q.note?"<br>ご要望："+esc(q.note):""}</div>
+      <div class="note" style="margin-top:4px">受付 ${new Date(q.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</div>
+      <div class="acts"><button class="btn sub sm" data-rq-go="${q.id}">予約表で見る</button>
+        <button class="btn sm" data-rq-ok="${q.id}">承認する</button>
+        <button class="btn sub sm" data-rq-ng="${q.id}">お断りする</button></div></div>`;}).join("");
+  const find=id=>REQ.find(x=>x.id===id);
+  $("reqList").querySelectorAll("[data-rq-go]").forEach(b=>b.onclick=()=>{$("vDate").value=find(b.dataset.rqGo).date;renderDay();$("dayGrid").scrollIntoView({behavior:"smooth"});});
+  $("reqList").querySelectorAll("[data-rq-ok]").forEach(b=>b.onclick=()=>approveReq(find(b.dataset.rqOk)));
+  $("reqList").querySelectorAll("[data-rq-ng]").forEach(b=>b.onclick=()=>{
+    const q=find(b.dataset.rqNg);
+    ask(`${q.name} 様のご予約をお断りしますか？ お客様へのご連絡はお電話（${q.phone}）かLINEでお願いします。`,async()=>{
+      const {error}=await sb.from("mieu_requests").update({status:"declined"}).eq("id",q.id);
+      if(error)return notice("更新できませんでした。通信状況を確認してください。",true);
+      await loadRequests();await publish().catch(()=>{});notice("お断りにしました。");
+    },"お断りする");
+  });
+}
+async function approveReq(q){
+  if(!q)return;
+  if(!STAFF.some(s=>s.n===q.staff))return notice(`担当「${q.staff}」が予約表にいません。スタッフ登録を確認してください。`,true);
+  const r={id:uid(),type:"res",date:q.date,start:toHM(q.start_min),dur:q.dur,staff:q.staff,name:q.name,menu:q.menu,
+    shimei:!q.omakase,sb:false,done:false,cancel:false,web:true,phone:q.phone,note:q.note||""};
+  const c=conflicts(r);
+  if(c.length)return notice("このままでは予約表と重なります："+c.join(" ／ ").replace(/<[^>]*>/g,"")+"　担当や時間を電話で相談のうえ、「予約を入れる」から登録してください。",true);
+  db.res.push(r);
+  if(!(await pushState())){db.res=db.res.filter(x=>x.id!==r.id);renderAll();return;}
+  const {error}=await sb.from("mieu_requests").update({status:"approved"}).eq("id",q.id);
+  if(error)notice("予約表には入りましたが、承認待ちの一覧から消せませんでした。もう一度開き直してください。",true);
+  await loadRequests();
+  $("vDate").value=r.date;renderAll();
+  notice(`承認しました。サロンボードで ${r.staff} の ${r.date} ${r.start}〜${toHM(endOf(r))} をふさぎ、お客様（${q.phone}）へ確定のご連絡をお願いします。`);
+}
+
+/* ---- メニュー ---- */
+const DURS=[0,30,60,90,120,150,180,210,240,270,300,360];
+const durOpts=v=>DURS.map(m=>`<option value="${m}" ${m===v?"selected":""}>${durLabel(m)}</option>`).join("");
+$("nmDur").innerHTML=durOpts(60);
+async function loadMenus(){
+  const {data,error}=await sb.from("mieu_menus").select("*").order("sort").order("name");
+  if(error)return show("mMsg","メニューを読み込めませんでした。");
+  MENUS=data||[];renderMenus();
+}
+function renderMenus(){
+  $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th></th></tr>`+
+    MENUS.map(m=>`<tr data-id="${m.id}">
+      <td style="text-align:center"><input type="checkbox" data-k="public" ${m.public?"checked":""}></td>
+      <td><input data-k="cat" value="${esc(m.cat)}" maxlength="20" style="width:96px"></td>
+      <td><input data-k="name" value="${esc(m.name)}" maxlength="60" style="min-width:240px"></td>
+      <td><input data-k="price" type="number" inputmode="numeric" min="0" value="${m.price??""}" placeholder="問合せ" style="width:100px"></td>
+      <td style="text-align:center"><input type="checkbox" data-k="price_from" ${m.price_from?"checked":""} title="料金に「〜」をつける"></td>
+      <td><select data-k="dur" style="width:110px">${durOpts(m.dur)}</select></td>
+      <td><button class="btn sub sm" data-mdel="${m.id}">削除</button></td></tr>`).join("");
+  $("menuTable").querySelectorAll("[data-k]").forEach(el=>el.onchange=async()=>{
+    const id=el.closest("tr").dataset.id, k=el.dataset.k;
+    let v=el.type==="checkbox"?el.checked:el.value;
+    if(k==="price")v=v===""?null:Math.max(0,Math.min(9999999,Math.floor(Number(v)||0)));
+    if(k==="dur")v=Number(v);
+    if(k==="name"&&!String(v).trim())return renderMenus();
+    const {error}=await sb.from("mieu_menus").update({[k]:v}).eq("id",id);
+    if(error)return show("mMsg","保存できませんでした。通信状況を確認してください。");
+    const m=MENUS.find(x=>x.id===id);if(m)m[k]=v;
+    show("mMsg","保存しました。",true);
+  });
+  $("menuTable").querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{
+    const m=MENUS.find(x=>x.id===b.dataset.mdel);
+    ask(`「${m.name}」を削除しますか？`,async()=>{
+      const {error}=await sb.from("mieu_menus").delete().eq("id",m.id);
+      if(error)return show("mMsg","削除できませんでした。");
+      loadMenus();
+    },"削除する");
+  });
+}
+$("nmAdd").onclick=async()=>{
+  const name=$("nmName").value.trim();
+  if(!name)return show("mMsg","メニュー名を入れてください。");
+  const price=$("nmPrice").value===""?null:Math.max(0,Math.floor(Number($("nmPrice").value)||0));
+  const sort=Math.max(0,...MENUS.map(m=>m.sort))+1;
+  const {error}=await sb.from("mieu_menus").insert({name:name.slice(0,60),cat:$("nmCat").value.trim().slice(0,20),price,dur:Number($("nmDur").value),sort,public:true});
+  if(error)return show("mMsg","追加できませんでした。");
+  $("nmName").value=$("nmPrice").value="";show("mMsg",`「${esc(name)}」を追加しました。`,true);loadMenus();
+};
+const bookUrl=new URL("book.html",location.href).href;
+$("bookUrl").textContent=bookUrl;$("bookOpen").href=bookUrl;
+$("bookCopy").onclick=()=>navigator.clipboard.writeText(bookUrl).then(()=>notice("URLをコピーしました")).catch(()=>notice("コピーできませんでした。長押しで選んでコピーしてください。",true));
+
+/* ---- ログイン ---- */
+function showLogin(msg){$("login").classList.remove("hide");if(msg)show("lMsg",msg);}
+$("lBtn").onclick=async()=>{
+  if(!sb)return show("lMsg","設定ファイル（config.js）が正しくありません。");
+  const email=$("lEmail").value.trim(), password=$("lPass").value;
+  if(!email||!password)return show("lMsg","メールアドレスとパスワードを入れてください。");
+  $("lBtn").disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  $("lBtn").disabled=false;
+  if(error)return show("lMsg","ログインできませんでした。メールアドレスとパスワードを確認してください。");
+  $("lPass").value="";start();
+};
+$("lPass").onkeydown=e=>{if(e.key==="Enter")$("lBtn").click();};
+$("logout").onclick=()=>ask("ログアウトしますか？",async()=>{await sb.auth.signOut();location.reload();},"ログアウト");
+
+async function start(){
+  setSync("読み込み中…");
+  try{
+    const {data:adm,error:ea}=await sb.rpc("is_mieu_admin");
+    if(ea)throw ea;
+    if(!adm){await sb.auth.signOut();return showLogin("このアカウントには使う権限がありません。");}
+    $("login").classList.add("hide");
+    const had=await loadState();
+    started=true;
+    setMonth(0);renderAll();
+    if(!had)await pushState(); else await publish();
+    setSync("保存済み");
+    loadRequests();loadMenus();
+    setInterval(loadRequests,60000);
+    window.addEventListener("focus",refreshIfStale);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshIfStale();});
+  }catch(e){
+    console.error(e);setSync("読み込めませんでした",true);
+    $("login").classList.add("hide");
+    notice("データを読み込めませんでした。通信状況を確認してください。Supabaseが一時停止している場合は、管理画面で再開（Resume）してください。",true);
+  }
+}
+(async function boot(){
+  if(!sb)return showLogin("設定ファイル（config.js）にSupabaseのURLとキーが入っていません。");
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)return showLogin();
+  start();
+})();
+</script>
+</body>
+</html>
