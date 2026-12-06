@@ -4,5 +4,7 @@
 // ※「secret」「service_role」と書かれたキーは絶対にここに入れないでください。
 window.MIEU_CONFIG = {
   url: "https://sldzqjhghqkxxkehlpoi.supabase.co",
-  key: "sb_publishable__0gvE9yXvAcFBLi1PuIzDw_kNH-5lDm"
+  key: "sb_publishable__0gvE9yXvAcFBLi1PuIzDw_kNH-5lDm",
+  // LINEのLIFF ID（公開してよい番号）。空のあいだはLINE通知なしで動きます
+  liffId: ""
 };

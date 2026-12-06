@@ -944,7 +944,7 @@ function renderReq(){
     return `<div class="req">
       <div class="t">${esc(q.name)} 様　${dd.getMonth()+1}/${dd.getDate()}（${W7[dd.getDay()]}） ${toHM(q.start_min)}〜${toHM(q.start_min+q.dur)}</div>
       <div class="m">${esc(q.menu)}　／　担当 <b>${esc(q.staff)}</b>${q.omakase?"（おまかせ）":"（指名）"}</div>
-      <div class="m">電話 <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a>${q.note?"<br>ご要望："+esc(q.note):""}</div>
+      <div class="m">電話 <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a>${q.line_user_id?"　<b style=\"color:#06a04a\">LINE通知あり</b>":""}${q.note?"<br>ご要望："+esc(q.note):""}</div>
       <div class="note" style="margin-top:4px">受付 ${new Date(q.created_at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</div>
       <div class="acts"><button class="btn sub sm" data-rq-go="${q.id}">予約表で見る</button>
         <button class="btn sm" data-rq-ok="${q.id}">承認する</button>
@@ -954,7 +954,7 @@ function renderReq(){
   $("reqList").querySelectorAll("[data-rq-ok]").forEach(b=>b.onclick=()=>approveReq(find(b.dataset.rqOk)));
   $("reqList").querySelectorAll("[data-rq-ng]").forEach(b=>b.onclick=()=>{
     const q=find(b.dataset.rqNg);
-    ask(`${q.name} 様のご予約をお断りしますか？ お客様へのご連絡はお電話（${q.phone}）かLINEでお願いします。`,async()=>{
+    ask(`${q.name} 様のご予約をお断りしますか？ `+(q.line_user_id?"お客様のLINEに、お受けできなかったお知らせが自動で届きます。":`お客様へのご連絡はお電話（${q.phone}）かLINEでお願いします。`),async()=>{
       const {error}=await sb.from("mieu_requests").update({status:"declined"}).eq("id",q.id);
       if(error)return notice("更新できませんでした。通信状況を確認してください。",true);
       await loadRequests();await publish().catch(()=>{});notice("お断りにしました。");
@@ -974,7 +974,7 @@ async function approveReq(q){
   if(error)notice("予約表には入りましたが、承認待ちの一覧から消せませんでした。もう一度開き直してください。",true);
   await loadRequests();
   $("vDate").value=r.date;renderAll();
-  notice(`承認しました。サロンボードで ${r.staff} の ${r.date} ${r.start}〜${toHM(endOf(r))} をふさぎ、お客様（${q.phone}）へ確定のご連絡をお願いします。`);
+  notice(`承認しました。サロンボードで ${r.staff} の ${r.date} ${r.start}〜${toHM(endOf(r))} をふさいでください。`+(q.line_user_id?"お客様のLINEに確定のお知らせを自動で送りました。":`お客様（${q.phone}）へ確定のご連絡をお願いします。`));
 }
 
 /* ---- メニュー ---- */

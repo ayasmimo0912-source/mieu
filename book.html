@@ -7,6 +7,7 @@
 <meta name="description" content="MÏEU（ミュー）のネット予約ページです。">
 <meta name="theme-color" content="#3d3a4b">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="config.js"></script>
 <style>
 :root{
@@ -67,6 +68,9 @@ input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 
 .done{text-align:center;padding:12px 4px}
 .done .ic{width:64px;height:64px;margin:4px auto 14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:30px}
 .line{display:inline-block;margin-top:14px;background:#06c755;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:11px 20px;font-size:14px}
+.lbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eaf7ef;color:#2c6e4c;border-radius:14px;padding:11px 14px;font-size:12.5px;line-height:1.6;margin-bottom:14px}
+.lbox b{font-weight:700}
+.lbox .lbtn{margin-left:auto;border:0;border-radius:10px;background:#06c755;color:#fff;font:inherit;font-weight:700;font-size:12.5px;padding:8px 14px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .hide{display:none}
 footer{text-align:center;font-size:11px;color:#a8a3b0;letter-spacing:.2em;margin-top:24px}
 </style>
@@ -78,6 +82,7 @@ footer{text-align:center;font-size:11px;color:#a8a3b0;letter-spacing:.2em;margin
 </header>
 <main>
   <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
+  <div class="lbox hide" id="lineBox"></div>
 
   <!-- 1 メニュー -->
   <section class="card" id="s1">
@@ -125,7 +130,7 @@ footer{text-align:center;font-size:11px;color:#a8a3b0;letter-spacing:.2em;margin
     <div class="done">
       <div class="ic">✓</div>
       <h2>仮予約を受け付けました</h2>
-      <p class="lead" style="margin-top:8px">お店で確認のうえ、お電話またはLINEで<br>確定のご連絡をいたします。<br>しばらくお待ちください。</p>
+      <p class="lead" style="margin-top:8px" id="doneLead">お店で確認のうえ、お電話またはLINEで<br>確定のご連絡をいたします。<br>しばらくお待ちください。</p>
       <div class="sum" id="sum2" style="text-align:left;margin-top:16px"></div>
       <a class="line" href="https://lin.ee/SX3StHw" target="_blank" rel="noopener">MÏEU 公式LINE</a>
       <p class="info">ご変更・キャンセルは公式LINEからご連絡ください。</p>
@@ -235,7 +240,7 @@ $("send").onclick=async()=>{
   $("send").disabled=true;$("send").textContent="送信中…";
   try{
     const {data,error}=await sb.rpc("mieu_request",{p_date:sel.date,p_start:sel.start,p_dur:sel.menu.dur,p_staff:sel.staff,
-      p_menu:sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim()});
+      p_menu:sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken()});
     if(error)throw error;
     if(!data||!data.ok){
       errBox.textContent=(data&&data.error)||"送信できませんでした。";errBox.classList.remove("hide");
@@ -243,6 +248,9 @@ $("send").onclick=async()=>{
       return;
     }
     $("sum2").innerHTML=sumHtml()+`<div><span>お名前</span><b>${esc(name)} 様</b></div>`;
+    $("doneLead").innerHTML=data.line
+      ?"仮予約のお知らせをLINEにお送りしました。<br>お店で確認のうえ、確定のご連絡も<br>LINEでお送りします。"
+      :"お店で確認のうえ、お電話またはLINEで<br>確定のご連絡をいたします。<br>しばらくお待ちください。";
     go(5);
   }catch(e){
     errBox.textContent="通信できませんでした。電波の良いところでもう一度お試しください。";errBox.classList.remove("hide");
@@ -250,6 +258,33 @@ $("send").onclick=async()=>{
     $("send").disabled=false;$("send").textContent="この内容で仮予約する";
   }
 };
+
+/* LINE（LINEで開いたときだけ、仮予約・確定のお知らせをLINEに送る） */
+const LINE_ADD="https://lin.ee/SX3StHw";
+let LINE={ready:false,token:null};
+function lineToken(){
+  if(!LINE.ready)return null;
+  try{const t=liff.getIDToken();return t||null;}catch(e){return null;}
+}
+function lineBox(html){const b=$("lineBox");b.innerHTML=html;b.classList.toggle("hide",!html);}
+async function initLine(){
+  if(!CFG.liffId||!window.liff)return;
+  try{
+    await liff.init({liffId:CFG.liffId});
+    if(!liff.isLoggedIn()){
+      lineBox(`<span>LINEでログインすると、<b>仮予約・確定のお知らせがLINEに届きます</b>。</span><button class="lbtn" id="lineLogin">LINEでログイン</button>`);
+      $("lineLogin").onclick=()=>liff.login({redirectUri:location.href.split("#")[0]});
+      return;
+    }
+    LINE.ready=true;LINE.token=liff.getIDToken();
+    if(!LINE.token)return lineBox("");
+    let friend=true;
+    try{friend=(await liff.getFriendship()).friendFlag;}catch(e){}
+    lineBox(friend
+      ?`<span>✓ ご予約のお知らせを<b>LINEにお送りします</b>。</span>`
+      :`<span>お知らせを受け取るには、<b>MÏEU公式LINEを友だち追加</b>してください。</span><a class="lbtn" href="${LINE_ADD}" target="_blank" rel="noopener">友だち追加</a>`);
+  }catch(e){lineBox("");}
+}
 
 /* 読み込み */
 async function loadFree(){
@@ -262,6 +297,7 @@ async function loadFree(){
 }
 (async function(){
   go(1);
+  initLine();
   if(!sb){$("menus").innerHTML="";return fail("ただいま予約ページを準備中です。公式LINEからご予約ください。");}
   try{
     const [m]=await Promise.all([sb.rpc("mieu_menus_public"),loadFree()]);
