@@ -161,6 +161,19 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
 .mt input[type=checkbox]{width:20px;height:20px;accent-color:var(--main)}
 .mt td{text-align:left;vertical-align:middle}
 .urlbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub3{font-size:14px;margin:6px 0 10px;color:var(--main)}
+.pgrid{display:flex;flex-wrap:wrap;gap:10px}
+.pgrid .ph{position:relative;width:132px}
+.pgrid img{width:132px;height:99px;object-fit:cover;border-radius:10px;display:block;background:#eee}
+.pgrid .pa{display:flex;gap:4px;margin-top:4px}
+.pgrid .pa button{flex:1;padding:4px 0}
+.upl{display:inline-block;cursor:pointer}
+.sp{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sp .av{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:#8a6a40;font-weight:700;flex:0 0 52px}
+.sp .n{font-weight:600;flex:1 1 100px}
+.items{margin-top:8px}
+.items .it{display:flex;align-items:center;gap:10px;padding:6px 10px;background:#faf9f7;border-radius:8px;margin-top:6px;font-size:14px}
+.items .it span{flex:1}
 .urlbox code{background:#faf9f7;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;word-break:break-all;flex:1 1 260px}
 @media(max-width:640px){
   main{padding:14px 10px 80px}
@@ -194,6 +207,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
     <button data-tab="shukei">スタッフ別集計</button>
     <button data-tab="shift">スタッフシフト</button>
     <button data-tab="menu">メニュー・予約ページ</button>
+    <button data-tab="shohin">店販商品</button>
   </nav>
 </header>
 
@@ -285,6 +299,34 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
       <p class="note" style="margin:-4px 0 10px">このURLをインスタのプロフィールやLINEに貼ってください。空いている時間だけが表示され、届いた予約は「予約」タブで承認します。</p>
       <div class="urlbox"><code id="bookUrl"></code><button class="btn sub sm" id="bookCopy">コピー</button><a class="btn sub sm" id="bookOpen" target="_blank" rel="noopener" style="text-decoration:none">開いてみる</a></div>
       <p class="note">予約できるのは<b>翌日から60日先まで</b>です。お休み・予定（famiiyu+出勤など）・受付可能数は、予約表とシフトの設定がそのまま反映されます。</p>
+      <p class="note" id="bookNote"></p>
+    </div>
+    <div class="card">
+      <h2>予約ページの写真</h2>
+      <p class="note" style="margin:-4px 0 10px">写真は自動で小さくしてから保存します（スマホで撮ったものをそのまま選んでOK）。予約ページを開いた人なら誰でも見られるので、お客様が写っている写真は使わないでください。</p>
+      <h3 class="sub3">店内の写真（予約ページの一番上に、横にめくれる形で出ます・10枚まで）</h3>
+      <div class="pgrid" id="shopPhotos"></div>
+      <label class="btn sub sm upl" style="margin-top:10px">写真を追加する<input type="file" id="shopUp" accept="image/*" multiple hidden></label>
+      <h3 class="sub3" style="margin-top:22px">スタッフの写真（担当を選ぶところに丸く出ます）</h3>
+      <div id="staffPhotos"></div>
+      <div id="phMsg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>クーポン</h2>
+      <p class="note" style="margin:-4px 0 10px">予約ページの一番上に「クーポン」として出ます。期限を過ぎたクーポンは自動で予約ページから消えます（ここには残るので、日付を延ばせばまた使えます）。「新規限定」は予約ページに表示されるだけで、来店歴の自動チェックはしません。</p>
+      <div class="scroll"><table class="mt" id="couponTable"></table></div>
+      <div class="row" style="margin-top:14px;align-items:flex-end">
+        <label style="flex:2 1 220px">クーポン名<input id="ncName" placeholder="例：【新規】羽エクステ10本"></label>
+        <label style="flex:0 1 130px">料金（税込）<input id="ncPrice" type="number" inputmode="numeric" min="0"></label>
+        <label style="flex:0 1 130px">所要時間<select id="ncDur"></select></label>
+        <label style="flex:0 1 160px">期限（空＝なし）<input id="ncUntil" type="date"></label>
+        <label style="flex:0 0 auto"><span class="chk" style="margin:0 0 10px"><input type="checkbox" id="ncNew">新規限定</span></label>
+        <button class="btn" id="ncAdd" style="flex:0 0 auto">追加する</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label style="flex:1 1 100%">説明（任意・予約ページに小さく出ます）<input id="ncNote" maxlength="80" placeholder="例：初回の方限定・シャンプーブロー込み"></label>
+      </div>
+      <div id="cMsg" class="msg"></div>
     </div>
     <div class="card">
       <h2>メニュー</h2>
@@ -298,6 +340,22 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
         <button class="btn" id="nmAdd" style="flex:0 0 auto">追加する</button>
       </div>
       <div id="mMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 店販商品 -->
+  <section id="tab-shohin" class="hide">
+    <div class="card">
+      <h2>店販商品</h2>
+      <p class="note" style="margin:-4px 0 10px">ここに登録した商品は、「会計」で選ぶと店販の金額に自動で入ります。変更はその場で保存されます。「使う」を外すと会計の選択肢に出なくなります（過去の会計の記録は残ります）。</p>
+      <div class="scroll"><table class="mt" id="prodTable"></table></div>
+      <div class="row" style="margin-top:14px;align-items:flex-end">
+        <label style="flex:0 1 140px">分類<input id="npCat" placeholder="例：aphia" maxlength="20"></label>
+        <label style="flex:2 1 220px">商品名<input id="npName" placeholder="例：カシミヤ ウォーター" maxlength="60"></label>
+        <label style="flex:0 1 140px">値段（税込）<input id="npPrice" type="number" inputmode="numeric" min="0"></label>
+        <button class="btn" id="npAdd" style="flex:0 0 auto">追加する</button>
+      </div>
+      <div id="pMsg" class="msg"></div>
     </div>
   </section>
 
@@ -318,6 +376,12 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
         <label>店販（円）<input type="number" id="kRetail" inputmode="numeric" min="0" placeholder="0"></label>
         <label>オプション（円）<input type="number" id="kOpt" inputmode="numeric" min="0" placeholder="0"></label>
       </div>
+      <div class="row" style="margin-top:10px;align-items:flex-end">
+        <label style="flex:2 1 220px">店販商品を選ぶ<select id="kProd"><option value="">（商品を選ぶと店販に入ります）</option></select></label>
+        <label style="flex:0 1 90px">数<select id="kQty"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <button class="btn sub" id="kProdAdd" style="flex:0 0 auto">入れる</button>
+      </div>
+      <div id="kItems" class="items"></div>
       <div class="row" style="margin-top:10px">
         <label>新規／再来<select id="kNew"><option value="auto">自動で判定</option><option value="new">新規</option><option value="re">再来</option></select></label>
         <label style="display:flex;align-items:flex-end"><span class="chk" style="margin:0 0 10px"><input type="checkbox" id="kShimei" checked>指名あり</span></label>
@@ -430,7 +494,7 @@ $("rDate").value=$("vDate").value=$("kDate").value=today;
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  ["yoyaku","kaikei","shukei","shift","menu"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.tab));
+  ["yoyaku","kaikei","shukei","shift","menu","shohin"].forEach(t=>$("tab-"+t).classList.toggle("hide",t!==b.dataset.tab));
   renderAll();
 });
 
@@ -663,6 +727,7 @@ $("kSave").onclick=()=>{
   if(!date||!name)return show("kMsg","日付とお客様名を入れてください。");
   const s={id:uid(),date,staff:$("kStaff").value,name,tech:num("kTech"),retail:num("kRetail"),opt:num("kOpt"),
     shimei:$("kShimei").checked,resId:$("kFrom").value||null};
+  if(KIT.length)s.items=KIT.map(x=>({n:x.n,p:x.p,q:x.q}));
   if(s.tech+s.retail+s.opt===0)return show("kMsg","金額を入れてください。");
   const m=$("kNew").value;
   s.isNew=m==="auto"?!db.sales.some(x=>x.name===name&&x.date<=date):m==="new";
@@ -671,13 +736,38 @@ $("kSave").onclick=()=>{
   save();
   show("kMsg",`${esc(name)}様 ${yen(s.tech+s.retail+s.opt)}（${s.isNew?"新規":"再来"}）を登録しました。`,true);
   ["kTech","kRetail","kOpt","kName"].forEach(id=>$(id).value="");$("kSum").textContent="0円";$("kNew").value="auto";
+  KIT=[];renderKItems();
   renderAll();
 };
+/* 会計：店販商品を選ぶ */
+let KIT=[];
+function renderKItems(){
+  $("kItems").innerHTML=KIT.map((x,i)=>`<div class="it"><span>${esc(x.n)} × ${x.q}</span><b>${yen(x.p*x.q)}</b><button class="btn sub sm" data-ki="${i}">外す</button></div>`).join("");
+  $("kItems").querySelectorAll("[data-ki]").forEach(b=>b.onclick=()=>{KIT.splice(+b.dataset.ki,1);setRetailFromItems();});
+}
+function setRetailFromItems(){
+  const t=KIT.reduce((a,x)=>a+x.p*x.q,0);
+  $("kRetail").value=t||"";$("kSum").textContent=yen(num("kTech")+num("kRetail")+num("kOpt"));renderKItems();
+}
+$("kProdAdd").onclick=()=>{
+  const p=PRODS.find(x=>x.id===$("kProd").value);
+  if(!p)return show("kMsg","商品を選んでください。");
+  const q=Math.max(1,Math.min(5,Number($("kQty").value)||1));
+  const ex=KIT.find(x=>x.id===p.id);
+  if(ex)ex.q=Math.min(99,ex.q+q);else KIT.push({id:p.id,n:p.name,p:p.price,q});
+  $("kProd").value="";$("kQty").value="1";$("kMsg").className="msg";setRetailFromItems();
+};
+function fillProdSel(){
+  const cur=$("kProd").value, act=PRODS.filter(p=>p.active);
+  $("kProd").innerHTML=`<option value="">（商品を選ぶと店販に入ります）</option>`+
+    act.map(p=>`<option value="${esc(p.id)}">${p.cat?esc(p.cat)+"｜":""}${esc(p.name)}　${yen(p.price)}</option>`).join("");
+  if(act.some(p=>p.id===cur))$("kProd").value=cur;
+}
 function renderKList(){
   const l=[...db.sales].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
   $("kList").innerHTML=`<tr><th>日付</th><th>担当</th><th>お客様</th><th>区分</th><th class="n">合計</th><th></th></tr>`+
    (l.length?l.map(s=>`<tr><td>${s.date}</td><td><span class="dot" style="background:${staffColor(s.staff)}"></span>${esc(s.staff)}</td><td>${esc(s.name)}様</td>
-   <td><span class="tag ${s.isNew?"gold":""}">${s.isNew?"新規":"再来"}</span> ${s.shimei?'<span class="tag">指名</span>':""}</td>
+   <td><span class="tag ${s.isNew?"gold":""}">${s.isNew?"新規":"再来"}</span> ${s.shimei?'<span class="tag">指名</span>':""}${Array.isArray(s.items)&&s.items.length?` <span class="tag" title="${esc(s.items.map(x=>x.n+"×"+x.q).join("、"))}">店販${s.items.reduce((a,x)=>a+(x.q||0),0)}点</span>`:""}</td>
    <td class="n">${yen(s.tech+s.retail+s.opt)}</td><td><button class="btn sub sm" data-del="${s.id}">取消</button></td></tr>`).join("")
    :`<tr><td colspan="6" style="color:var(--sub)">まだありません</td></tr>`);
   $("kList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>ask("この会計を取り消しますか？",()=>{
@@ -847,7 +937,7 @@ $("addStaff").onclick=()=>{
   if(ex){ex.on=true;}else{db.staff.push({n,c:PALETTE[db.staff.length%PALETTE.length],on:true});db.cap[n]=1;}
   $("newStaff").value="";save();renderAll();show("stMsg",`${n}を追加しました。予約表とシフトに出ます。`,true);
 };
-function renderAll(){syncStaff();fillStaffSel();renderStaffAdmin();renderOff();renderMonth();renderAlert();renderDay();renderKFrom();renderKList();renderShukei();}
+function renderAll(){syncStaff();fillStaffSel();renderStaffAdmin();renderOff();renderMonth();renderAlert();renderDay();renderKFrom();renderKList();renderShukei();if(started&&PHOTOS)renderPhotos();}
 /* ============================================================
    ネット保存（Supabase）・ログイン・ネット予約
    ============================================================ */
@@ -980,53 +1070,222 @@ async function approveReq(q){
 /* ---- メニュー ---- */
 const DURS=[0,30,60,90,120,150,180,210,240,270,300,360];
 const durOpts=v=>DURS.map(m=>`<option value="${m}" ${m===v?"selected":""}>${durLabel(m)}</option>`).join("");
-$("nmDur").innerHTML=durOpts(60);
+$("nmDur").innerHTML=durOpts(60);$("ncDur").innerHTML=durOpts(60);
+let PRODS=[], PHOTOS=[];
 async function loadMenus(){
   const {data,error}=await sb.from("mieu_menus").select("*").order("sort").order("name");
   if(error)return show("mMsg","メニューを読み込めませんでした。");
   MENUS=data||[];renderMenus();
 }
-function renderMenus(){
-  $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th></th></tr>`+
-    MENUS.map(m=>`<tr data-id="${m.id}">
+// メニュー・クーポン共通の1行
+function menuRow(m,coupon){
+  return `<tr data-id="${esc(m.id)}">
       <td style="text-align:center"><input type="checkbox" data-k="public" ${m.public?"checked":""}></td>
-      <td><input data-k="cat" value="${esc(m.cat)}" maxlength="20" style="width:96px"></td>
-      <td><input data-k="name" value="${esc(m.name)}" maxlength="60" style="min-width:240px"></td>
+      ${coupon?"":`<td><input data-k="cat" value="${esc(m.cat)}" maxlength="20" style="width:96px"></td>`}
+      <td><input data-k="name" value="${esc(m.name)}" maxlength="60" style="min-width:220px"></td>
       <td><input data-k="price" type="number" inputmode="numeric" min="0" value="${m.price??""}" placeholder="問合せ" style="width:100px"></td>
-      <td style="text-align:center"><input type="checkbox" data-k="price_from" ${m.price_from?"checked":""} title="料金に「〜」をつける"></td>
+      ${coupon?"":`<td style="text-align:center"><input type="checkbox" data-k="price_from" ${m.price_from?"checked":""} title="料金に「〜」をつける"></td>`}
       <td><select data-k="dur" style="width:110px">${durOpts(m.dur)}</select></td>
-      <td><button class="btn sub sm" data-mdel="${m.id}">削除</button></td></tr>`).join("");
-  $("menuTable").querySelectorAll("[data-k]").forEach(el=>el.onchange=async()=>{
-    const id=el.closest("tr").dataset.id, k=el.dataset.k;
-    let v=el.type==="checkbox"?el.checked:el.value;
-    if(k==="price")v=v===""?null:Math.max(0,Math.min(9999999,Math.floor(Number(v)||0)));
-    if(k==="dur")v=Number(v);
-    if(k==="name"&&!String(v).trim())return renderMenus();
-    const {error}=await sb.from("mieu_menus").update({[k]:v}).eq("id",id);
-    if(error)return show("mMsg","保存できませんでした。通信状況を確認してください。");
-    const m=MENUS.find(x=>x.id===id);if(m)m[k]=v;
-    show("mMsg","保存しました。",true);
-  });
-  $("menuTable").querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{
-    const m=MENUS.find(x=>x.id===b.dataset.mdel);
-    ask(`「${m.name}」を削除しますか？`,async()=>{
-      const {error}=await sb.from("mieu_menus").delete().eq("id",m.id);
-      if(error)return show("mMsg","削除できませんでした。");
-      loadMenus();
-    },"削除する");
+      ${coupon?`<td style="text-align:center"><input type="checkbox" data-k="new_only" ${m.new_only?"checked":""}></td>
+      <td><input data-k="until" type="date" value="${esc(m.until||"")}" style="width:150px">${m.until&&m.until<today?'<span class="tag ng" style="margin-left:4px">期限切れ</span>':""}</td>
+      <td><input data-k="note" value="${esc(m.note)}" maxlength="80" style="min-width:180px"></td>`:""}
+      <td><button class="btn sub sm" data-mdel="${esc(m.id)}">削除</button></td></tr>`;
+}
+function renderMenus(){
+  const menus=MENUS.filter(m=>m.kind!=="coupon"), cps=MENUS.filter(m=>m.kind==="coupon");
+  $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th></th></tr>`+menus.map(m=>menuRow(m,false)).join("");
+  $("couponTable").innerHTML=`<tr><th>予約ページ</th><th>クーポン名</th><th>料金（税込）</th><th>所要時間</th><th>新規限定</th><th>期限</th><th>説明</th><th></th></tr>`+
+    (cps.length?cps.map(m=>menuRow(m,true)).join(""):`<tr><td colspan="8" style="color:var(--sub)">まだありません。下から追加してください。</td></tr>`);
+  ["menuTable","couponTable"].forEach(tid=>{
+    const msg=tid==="menuTable"?"mMsg":"cMsg";
+    $(tid).querySelectorAll("[data-k]").forEach(el=>el.onchange=async()=>{
+      const id=el.closest("tr").dataset.id, k=el.dataset.k;
+      let v=el.type==="checkbox"?el.checked:el.value;
+      if(k==="price")v=v===""?null:Math.max(0,Math.min(9999999,Math.floor(Number(v)||0)));
+      if(k==="dur")v=Number(v);
+      if(k==="until")v=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
+      if(k==="name"||k==="cat"||k==="note")v=String(v).trim().slice(0,k==="name"?60:k==="cat"?20:80);
+      if(k==="name"&&!v)return renderMenus();
+      const {error}=await sb.from("mieu_menus").update({[k]:v}).eq("id",id);
+      if(error)return show(msg,"保存できませんでした。通信状況を確認してください。");
+      const m=MENUS.find(x=>x.id===id);if(m)m[k]=v;
+      show(msg,"保存しました。",true);
+      if(k==="until")renderMenus();
+    });
+    $(tid).querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{
+      const m=MENUS.find(x=>x.id===b.dataset.mdel);
+      ask(`「${m.name}」を削除しますか？`,async()=>{
+        const {error}=await sb.from("mieu_menus").delete().eq("id",m.id);
+        if(error)return show(msg,"削除できませんでした。");
+        loadMenus();
+      },"削除する");
+    });
   });
 }
+const nextSort=()=>Math.max(0,...MENUS.map(m=>m.sort))+1;
 $("nmAdd").onclick=async()=>{
   const name=$("nmName").value.trim();
   if(!name)return show("mMsg","メニュー名を入れてください。");
-  const price=$("nmPrice").value===""?null:Math.max(0,Math.floor(Number($("nmPrice").value)||0));
-  const sort=Math.max(0,...MENUS.map(m=>m.sort))+1;
-  const {error}=await sb.from("mieu_menus").insert({name:name.slice(0,60),cat:$("nmCat").value.trim().slice(0,20),price,dur:Number($("nmDur").value),sort,public:true});
+  const price=$("nmPrice").value===""?null:Math.max(0,Math.min(9999999,Math.floor(Number($("nmPrice").value)||0)));
+  const {error}=await sb.from("mieu_menus").insert({name:name.slice(0,60),cat:$("nmCat").value.trim().slice(0,20),price,dur:Number($("nmDur").value),sort:nextSort(),public:true,kind:"menu"});
   if(error)return show("mMsg","追加できませんでした。");
   $("nmName").value=$("nmPrice").value="";show("mMsg",`「${esc(name)}」を追加しました。`,true);loadMenus();
 };
-const bookUrl=new URL("book.html",location.href).href;
+$("ncAdd").onclick=async()=>{
+  const name=$("ncName").value.trim();
+  if(!name)return show("cMsg","クーポン名を入れてください。");
+  if(Number($("ncDur").value)<=0)return show("cMsg","所要時間を選んでください（予約ページで時間を選ぶのに使います）。");
+  const price=$("ncPrice").value===""?null:Math.max(0,Math.min(9999999,Math.floor(Number($("ncPrice").value)||0)));
+  const until=/^\d{4}-\d{2}-\d{2}$/.test($("ncUntil").value)?$("ncUntil").value:null;
+  const {error}=await sb.from("mieu_menus").insert({name:name.slice(0,60),cat:"クーポン",price,dur:Number($("ncDur").value),
+    sort:nextSort(),public:true,kind:"coupon",new_only:$("ncNew").checked,until,note:$("ncNote").value.trim().slice(0,80)});
+  if(error)return show("cMsg","追加できませんでした。Supabaseで最新のSQLを実行したか確認してください。");
+  ["ncName","ncPrice","ncUntil","ncNote"].forEach(id=>$(id).value="");$("ncNew").checked=false;
+  show("cMsg",`「${esc(name)}」を追加しました。`,true);loadMenus();
+};
+
+/* ---- 店販商品 ---- */
+async function loadProducts(){
+  const {data,error}=await sb.from("mieu_products").select("*").order("sort").order("name");
+  if(error)return show("pMsg","商品を読み込めませんでした。Supabaseで最新のSQLを実行したか確認してください。");
+  PRODS=data||[];renderProducts();fillProdSel();
+}
+function renderProducts(){
+  $("prodTable").innerHTML=`<tr><th>使う</th><th>分類</th><th>商品名</th><th>値段（税込）</th><th></th></tr>`+
+    (PRODS.length?PRODS.map(p=>`<tr data-id="${esc(p.id)}">
+      <td style="text-align:center"><input type="checkbox" data-k="active" ${p.active?"checked":""}></td>
+      <td><input data-k="cat" value="${esc(p.cat)}" maxlength="20" style="width:110px"></td>
+      <td><input data-k="name" value="${esc(p.name)}" maxlength="60" style="min-width:240px"></td>
+      <td><input data-k="price" type="number" inputmode="numeric" min="0" value="${p.price}" style="width:110px"></td>
+      <td><button class="btn sub sm" data-pdel="${esc(p.id)}">削除</button></td></tr>`).join("")
+    :`<tr><td colspan="5" style="color:var(--sub)">まだありません。下から追加してください。</td></tr>`);
+  $("prodTable").querySelectorAll("[data-k]").forEach(el=>el.onchange=async()=>{
+    const id=el.closest("tr").dataset.id, k=el.dataset.k;
+    let v=el.type==="checkbox"?el.checked:el.value;
+    if(k==="price")v=Math.max(0,Math.min(9999999,Math.floor(Number(v)||0)));
+    if(k==="name"||k==="cat")v=String(v).trim().slice(0,k==="name"?60:20);
+    if(k==="name"&&!v)return renderProducts();
+    const {error}=await sb.from("mieu_products").update({[k]:v}).eq("id",id);
+    if(error)return show("pMsg","保存できませんでした。通信状況を確認してください。");
+    const p=PRODS.find(x=>x.id===id);if(p)p[k]=v;
+    show("pMsg","保存しました。",true);fillProdSel();
+  });
+  $("prodTable").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>{
+    const p=PRODS.find(x=>x.id===b.dataset.pdel);
+    ask(`「${p.name}」を削除しますか？（過去の会計の記録は残ります）`,async()=>{
+      const {error}=await sb.from("mieu_products").delete().eq("id",p.id);
+      if(error)return show("pMsg","削除できませんでした。");
+      loadProducts();
+    },"削除する");
+  });
+}
+$("npAdd").onclick=async()=>{
+  const name=$("npName").value.trim();
+  if(!name)return show("pMsg","商品名を入れてください。");
+  if($("npPrice").value==="")return show("pMsg","値段を入れてください。");
+  const price=Math.max(0,Math.min(9999999,Math.floor(Number($("npPrice").value)||0)));
+  const sort=Math.max(0,...PRODS.map(p=>p.sort))+1;
+  const {error}=await sb.from("mieu_products").insert({name:name.slice(0,60),cat:$("npCat").value.trim().slice(0,20),price,sort,active:true});
+  if(error)return show("pMsg","追加できませんでした。Supabaseで最新のSQLを実行したか確認してください。");
+  $("npName").value=$("npPrice").value="";show("pMsg",`「${esc(name)}」を追加しました。`,true);loadProducts();
+};
+
+/* ---- 予約ページの写真 ---- */
+const BUCKET="mieu-public";
+const photoUrl=p=>/^(shop|staff)\/[A-Za-z0-9_-]{6,60}\.jpg$/.test(p)?`${CFG.url}/storage/v1/object/public/${BUCKET}/${p}`:"";
+async function loadPhotos(){
+  const {data,error}=await sb.from("mieu_photos").select("*").order("sort").order("created_at");
+  if(error)return show("phMsg","写真を読み込めませんでした。Supabaseで最新のSQLを実行したか確認してください。");
+  PHOTOS=data||[];renderPhotos();
+}
+// 画像を縮めてJPEGにする（向きはブラウザが補正）
+function shrink(file,max){
+  return new Promise((res,rej)=>{
+    if(!file||!/^image\//.test(file.type))return rej(new Error("画像ではありません"));
+    if(file.size>30*1024*1024)return rej(new Error("大きすぎます"));
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{
+      const r=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(new Error("変換できません")),"image/jpeg",0.85);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("読み込めません"));};
+    img.src=url;
+  });
+}
+async function uploadPhoto(file,kind,staff){
+  const blob=await shrink(file,kind==="shop"?1600:600);
+  const path=`${kind}/${uid()}${Math.random().toString(36).slice(2,8)}.jpg`;
+  const up=await sb.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000",upsert:false});
+  if(up.error)throw up.error;
+  const sort=Math.max(0,...PHOTOS.filter(p=>p.kind===kind).map(p=>p.sort))+1;
+  const {error}=await sb.from("mieu_photos").insert({kind,staff:staff||"",path,sort});
+  if(error){await sb.storage.from(BUCKET).remove([path]);throw error;}
+}
+async function removePhoto(p){
+  const {error}=await sb.from("mieu_photos").delete().eq("id",p.id);
+  if(error)throw error;
+  await sb.storage.from(BUCKET).remove([p.path]);
+}
+function renderPhotos(){
+  const shop=PHOTOS.filter(p=>p.kind==="shop");
+  $("shopPhotos").innerHTML=shop.length?shop.map((p,i)=>`<div class="ph"><img src="${esc(photoUrl(p.path))}" alt="" loading="lazy">
+    <div class="pa"><button class="btn sub sm" data-pmv="${esc(p.id)}" data-v="-1" ${i?"":"disabled"}>◀</button><button class="btn sub sm" data-pmv="${esc(p.id)}" data-v="1" ${i<shop.length-1?"":"disabled"}>▶</button><button class="btn sub sm" data-pdl="${esc(p.id)}">削除</button></div></div>`).join("")
+    :`<p class="note" style="margin:0">まだありません。</p>`;
+  $("staffPhotos").innerHTML=STAFF.map(s=>{
+    const p=PHOTOS.find(x=>x.kind==="staff"&&x.staff===s.n);
+    return `<div class="sp">${p?`<img class="av" src="${esc(photoUrl(p.path))}" alt="">`:`<span class="av">${esc(s.n.slice(0,1))}</span>`}
+      <span class="n">${esc(s.n)}</span>
+      <label class="btn sub sm upl">${p?"写真を変える":"写真を選ぶ"}<input type="file" accept="image/*" hidden data-sup="${esc(s.n)}"></label>
+      ${p?`<button class="btn sub sm" data-pdl="${esc(p.id)}">外す</button>`:""}</div>`;
+  }).join("");
+  document.querySelectorAll("[data-pdl]").forEach(b=>b.onclick=()=>{
+    const p=PHOTOS.find(x=>x.id===b.dataset.pdl);if(!p)return;
+    ask(p.kind==="shop"?"この写真を削除しますか？":`${p.staff}の写真を外しますか？`,async()=>{
+      try{await removePhoto(p);show("phMsg","削除しました。",true);}catch(e){show("phMsg","削除できませんでした。");}
+      loadPhotos();
+    },"削除する");
+  });
+  $("shopPhotos").querySelectorAll("[data-pmv]").forEach(b=>b.onclick=async()=>{
+    const i=shop.findIndex(p=>p.id===b.dataset.pmv), j=i+Number(b.dataset.v);
+    if(j<0||j>=shop.length)return;
+    const a=shop[i], c=shop[j], sa=a.sort===c.sort?a.sort+Number(b.dataset.v):c.sort, sc=a.sort;
+    const r1=await sb.from("mieu_photos").update({sort:sa}).eq("id",a.id);
+    const r2=await sb.from("mieu_photos").update({sort:sc}).eq("id",c.id);
+    if(r1.error||r2.error)show("phMsg","並べ替えできませんでした。");
+    loadPhotos();
+  });
+  document.querySelectorAll("[data-sup]").forEach(inp=>inp.onchange=async()=>{
+    const f=inp.files[0], n=inp.dataset.sup;if(!f)return;
+    show("phMsg",`${esc(n)}の写真を保存中…`,true);
+    try{
+      const old=PHOTOS.filter(x=>x.kind==="staff"&&x.staff===n);
+      await uploadPhoto(f,"staff",n);
+      for(const o of old){try{await removePhoto(o);}catch(e){}}
+      show("phMsg",`${esc(n)}の写真を保存しました。`,true);
+    }catch(e){console.error(e);show("phMsg","保存できませんでした。写真（JPEG・PNGなど）を選んでいるか、通信状況を確認してください。");}
+    loadPhotos();
+  });
+}
+$("shopUp").onchange=async()=>{
+  const files=[...$("shopUp").files];$("shopUp").value="";
+  const room=10-PHOTOS.filter(p=>p.kind==="shop").length;
+  if(!files.length)return;
+  if(room<=0)return show("phMsg","店内の写真は10枚までです。先にどれかを削除してください。");
+  let ok=0;
+  for(const f of files.slice(0,room)){
+    show("phMsg",`保存中…（${ok+1}／${Math.min(files.length,room)}枚）`,true);
+    try{await uploadPhoto(f,"shop");ok++;}catch(e){console.error(e);}
+  }
+  show("phMsg",ok?`${ok}枚保存しました。`+(files.length>room?`（10枚までのため${files.length-room}枚は入れていません）`:""):"保存できませんでした。写真を選んでいるか、通信状況を確認してください。",!!ok);
+  loadPhotos();
+};
+
+/* ---- 予約ページのURL（LINEで開くURLを優先） ---- */
+const bookUrl=CFG.liffId?`https://liff.line.me/${encodeURIComponent(CFG.liffId)}`:new URL("book.html",location.href).href;
 $("bookUrl").textContent=bookUrl;$("bookOpen").href=bookUrl;
+$("bookNote").innerHTML=CFG.liffId?"このURLはLINEの中で開きます。LINEでログインしたお客様には、<b>仮予約・確定・お断りのお知らせがLINEで自動で届きます</b>。":"";
 $("bookCopy").onclick=()=>navigator.clipboard.writeText(bookUrl).then(()=>notice("URLをコピーしました")).catch(()=>notice("コピーできませんでした。長押しで選んでコピーしてください。",true));
 
 /* ---- ログイン ---- */
@@ -1056,7 +1315,7 @@ async function start(){
     setMonth(0);renderAll();
     if(!had)await pushState(); else await publish();
     setSync("保存済み");
-    loadRequests();loadMenus();
+    loadRequests();loadMenus();loadProducts();loadPhotos();
     setInterval(loadRequests,60000);
     window.addEventListener("focus",refreshIfStale);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshIfStale();});

@@ -71,6 +71,18 @@ input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 
 .lbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#eaf7ef;color:#2c6e4c;border-radius:14px;padding:11px 14px;font-size:12.5px;line-height:1.6;margin-bottom:14px}
 .lbox b{font-weight:700}
 .lbox .lbtn{margin-left:auto;border:0;border-radius:10px;background:#06c755;color:#fff;font:inherit;font-weight:700;font-size:12.5px;padding:8px 14px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 16px;padding:0 16px 4px;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal img{flex:0 0 86%;max-width:480px;aspect-ratio:4/3;object-fit:cover;border-radius:18px;scroll-snap-align:center;box-shadow:0 8px 24px rgba(61,58,75,.12);background:#e9e5ee}
+.gal img:only-child{flex-basis:100%}
+.dots{display:flex;justify-content:center;gap:6px;margin:-8px 0 14px}
+.dots i{width:6px;height:6px;border-radius:50%;background:#d9d3df}
+.dots i.on{background:var(--accent)}
+.opt .av{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:0 0 48px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:#8a6a40;font-weight:700;font-size:17px}
+.cp{border-color:#e6d6bf;background:linear-gradient(135deg,#fffaf3,#fff)}
+.cp.on{border-color:var(--accent);background:#fbf4ea}
+.bdg{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px;margin-right:4px;background:var(--accent-soft);color:#8a6a40;vertical-align:1px}
+.bdg.nw{background:var(--warn-soft);color:var(--warn)}
 .hide{display:none}
 footer{text-align:center;font-size:11px;color:#a8a3b0;letter-spacing:.2em;margin-top:24px}
 </style>
@@ -81,6 +93,8 @@ footer{text-align:center;font-size:11px;color:#a8a3b0;letter-spacing:.2em;margin
   <p>WEB RESERVATION</p>
 </header>
 <main>
+  <div class="gal hide" id="gal"></div>
+  <div class="dots hide" id="dots"></div>
   <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
   <div class="lbox hide" id="lineBox"></div>
 
@@ -162,6 +176,8 @@ function go(n){
   for(let i=1;i<=5;i++)$("s"+i).classList.toggle("hide",i!==n);
   [...$("steps").children].forEach((x,i)=>x.classList.toggle("on",i<Math.min(n,4)));
   $("steps").classList.toggle("hide",n===5);
+  $("gal").classList.toggle("hide",n!==1||!$("gal").children.length);
+  $("dots").classList.toggle("hide",n!==1||$("dots").children.length<2);
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(+b.dataset.go));
@@ -171,7 +187,16 @@ function fail(msg){$("loadErr").textContent=msg;$("loadErr").classList.remove("h
 function renderMenus(){
   if(!MENUS.length){$("menus").innerHTML='<p class="empty">ただいまネット予約を受け付けていません。<br>公式LINEからお問い合わせください。</p>';return;}
   let h="",last=null;
-  MENUS.filter(m=>m.dur>0).forEach(m=>{
+  const today=ymd(new Date());
+  const cps=MENUS.filter(m=>m.kind==="coupon"&&m.dur>0&&(!m.until||m.until>=today));
+  if(cps.length){
+    h+=`<div class="cat">COUPON　クーポン</div>`;
+    cps.forEach(m=>{
+      const u=m.until?new Date(m.until+"T00:00"):null;
+      h+=`<button class="opt cp" data-m="${esc(m.id)}"><span class="nm">${m.new_only?'<span class="bdg nw">新規限定</span>':""}${u?`<span class="bdg">${u.getMonth()+1}/${u.getDate()}まで</span>`:""}<br>${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${yen(m)}</span></button>`;
+    });
+  }
+  MENUS.filter(m=>m.kind!=="coupon"&&m.dur>0).forEach(m=>{
     if(m.cat!==last){h+=`<div class="cat">${esc(m.cat||"メニュー")}</div>`;last=m.cat;}
     h+=`<button class="opt" data-m="${esc(m.id)}"><span class="nm">${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${yen(m)}</span></button>`;
   });
@@ -186,7 +211,11 @@ function renderMenus(){
 function renderStaffs(){
   $("s2lead").textContent=`${sel.menu.name}（約${durLabel(sel.menu.dur)}）`;
   const list=[{v:"",n:"指名なし（おまかせ）",s:"空いているスタッフが担当します"}].concat((FREE.staff||[]).map(n=>({v:n,n,s:""})));
-  $("staffs").innerHTML=list.map(x=>`<button class="opt" data-s="${esc(x.v)}"><span class="nm">${esc(x.n)}${x.s?`<span class="sm">${esc(x.s)}</span>`:""}</span><span class="pr">›</span></button>`).join("");
+  $("staffs").innerHTML=list.map(x=>{
+    const ph=x.v?STAFF_PH[x.v]:"";
+    const av=x.v?(ph?`<img class="av" src="${esc(ph)}" alt="" loading="lazy">`:`<span class="av">${esc(x.n.slice(0,1))}</span>`):`<span class="av">✦</span>`;
+    return `<button class="opt" data-s="${esc(x.v)}">${av}<span class="nm">${esc(x.n)}${x.s?`<span class="sm">${esc(x.s)}</span>`:""}</span><span class="pr">›</span></button>`;
+  }).join("");
   $("staffs").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel.staff=b.dataset.s;sel.date="";sel.start=null;renderDates();go(3);});
 }
 
@@ -240,7 +269,7 @@ $("send").onclick=async()=>{
   $("send").disabled=true;$("send").textContent="送信中…";
   try{
     const {data,error}=await sb.rpc("mieu_request",{p_date:sel.date,p_start:sel.start,p_dur:sel.menu.dur,p_staff:sel.staff,
-      p_menu:sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken()});
+      p_menu:(sel.menu.kind==="coupon"?"【クーポン】":"")+sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken()});
     if(error)throw error;
     if(!data||!data.ok){
       errBox.textContent=(data&&data.error)||"送信できませんでした。";errBox.classList.remove("hide");
@@ -286,6 +315,29 @@ async function initLine(){
   }catch(e){lineBox("");}
 }
 
+/* 写真（店内・スタッフ）：読み込めなくても予約はできる */
+let STAFF_PH={};
+const photoUrl=p=>/^(shop|staff)\/[A-Za-z0-9_-]{6,60}\.jpg$/.test(p)?`${CFG.url}/storage/v1/object/public/mieu-public/${p}`:"";
+async function loadPhotos(){
+  try{
+    const {data,error}=await sb.rpc("mieu_photos_public");
+    if(error||!Array.isArray(data))return;
+    data.filter(p=>p.kind==="staff").forEach(p=>{const u=photoUrl(p.path);if(u)STAFF_PH[p.staff]=u;});
+    const shop=data.filter(p=>p.kind==="shop").map(p=>photoUrl(p.path)).filter(Boolean);
+    if(sel.menu&&!$("s2").classList.contains("hide"))renderStaffs();
+    if(!shop.length)return;
+    const g=$("gal");
+    g.innerHTML=shop.map((u,i)=>`<img src="${esc(u)}" alt="MÏEU 店内の写真${i+1}" ${i?'loading="lazy"':""}>`).join("");
+    const s1=!$("s1").classList.contains("hide");
+    g.classList.toggle("hide",!s1);
+    if(shop.length>1){
+      $("dots").innerHTML=shop.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("");$("dots").classList.toggle("hide",!s1);
+      g.onscroll=()=>{const w=g.firstElementChild.getBoundingClientRect().width+10, k=Math.round(g.scrollLeft/w);
+        [...$("dots").children].forEach((d,i)=>d.classList.toggle("on",i===k));};
+    }
+  }catch(e){}
+}
+
 /* 読み込み */
 async function loadFree(){
   const base=new Date();base.setHours(0,0,0,0);
@@ -299,6 +351,7 @@ async function loadFree(){
   go(1);
   initLine();
   if(!sb){$("menus").innerHTML="";return fail("ただいま予約ページを準備中です。公式LINEからご予約ください。");}
+  loadPhotos();
   try{
     const [m]=await Promise.all([sb.rpc("mieu_menus_public"),loadFree()]);
     if(m.error)throw m.error;
