@@ -200,7 +200,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
 </div>
 <header>
   <div class="brand"><h1>MÏEU</h1><span>予約・売上管理</span>
-    <div class="topr"><span class="sync" id="sync"></span><button class="hbtn" id="logout">ログアウト</button></div></div>
+    <div class="topr"><span class="sync" id="sync"></span><button class="hbtn" id="chpw">パスワード変更</button><button class="hbtn" id="logout">ログアウト</button></div></div>
   <nav>
     <button data-tab="yoyaku" class="on">予約</button>
     <button data-tab="kaikei">会計</button>
@@ -1342,6 +1342,31 @@ $("lBtn").onclick=async()=>{
   $("lPass").value="";start();
 };
 $("lPass").onkeydown=e=>{if(e.key==="Enter")$("lBtn").click();};
+$("chpw").onclick=()=>{
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;inset:0;background:rgba(30,28,40,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px";
+  box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><p style="margin:0 0 10px;font-size:15px;font-weight:700">パスワードを変える</p>
+    <p class="note" style="margin:0 0 10px">12文字以上で、名前・誕生日・電話番号は入れないでください。famiiyu+ のカルテも同じパスワードになります。</p>
+    <label>新しいパスワード<input id="pw1" type="password" autocomplete="new-password" style="width:100%"></label>
+    <label>もう一度<input id="pw2" type="password" autocomplete="new-password" style="width:100%"></label>
+    <div id="pwMsg" class="msg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn sub" data-a="no">やめる</button><button class="btn" data-a="yes">変える</button></div></div>`;
+  document.body.appendChild(box);
+  box.querySelector("#pw1").focus();
+  box.onclick=async e=>{
+    const a=e.target.dataset.a;if(!a&&e.target!==box)return;
+    if(a!=="yes")return box.remove();
+    const p1=box.querySelector("#pw1").value, p2=box.querySelector("#pw2").value;
+    if(p1.length<12)return show("pwMsg","12文字以上にしてください。");
+    if(p1!==p2)return show("pwMsg","2つの入力が違います。");
+    e.target.disabled=true;
+    const {error}=await sb.auth.updateUser({password:p1});
+    e.target.disabled=false;
+    if(error)return show("pwMsg","変えられませんでした。一度ログアウトしてログインし直してから、もう一度ためしてください。");
+    box.querySelector("#pw1").value=box.querySelector("#pw2").value="";
+    show("pwMsg","変えました。次のログインから新しいパスワードを使ってください。",true);
+  };
+};
 $("logout").onclick=()=>ask("ログアウトしますか？",async()=>{await sb.auth.signOut();location.reload();},"ログアウト");
 
 async function start(){
