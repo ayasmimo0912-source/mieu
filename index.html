@@ -249,7 +249,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
         <button class="btn" id="addStaff" style="flex:0 0 auto">追加する</button>
       </div>
       <div id="stMsg" class="msg"></div>
-      <p class="note">「外す」を押すと、予約表・シフト・会計の選択肢に出なくなります。これまでの予約と売上の記録は残り、集計にはその期間に売上がある場合だけ出ます。▲▼で予約表の並び順を変えられます。</p>
+      <p class="note">「名前を変える」で、これまでの予約・売上・シフト・写真もまとめて新しい名前になります。「外す」を押すと、予約表・シフト・会計の選択肢に出なくなります。これまでの予約と売上の記録は残り、集計にはその期間に売上がある場合だけ出ます。▲▼で予約表の並び順を変えられます。</p>
     </div>
     <div class="card">
       <h2>スタッフシフト</h2>
@@ -308,6 +308,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
       <div class="pgrid" id="shopPhotos"></div>
       <label class="btn sub sm upl" style="margin-top:10px">写真を追加する<input type="file" id="shopUp" accept="image/*" multiple hidden></label>
       <h3 class="sub3" style="margin-top:22px">スタッフの写真（担当を選ぶところに丸く出ます）</h3>
+      <p class="note" style="margin:-4px 0 8px">スタッフの追加・名前の変更・外すは「スタッフシフト」タブの「スタッフの登録」でできます。</p>
       <div id="staffPhotos"></div>
       <div id="phMsg" class="msg"></div>
     </div>
@@ -908,6 +909,7 @@ function renderStaffAdmin(){
       <span class="n">${s.n}</span>
       <button class="btn sub sm" data-mv="${s.n}" data-v="-1" ${i?"":"disabled"}>▲</button>
       <button class="btn sub sm" data-mv="${s.n}" data-v="1" ${i<act.length-1?"":"disabled"}>▼</button>
+      <button class="btn sub sm" data-rn="${s.n}">名前を変える</button>
       <button class="btn sub sm" data-out="${s.n}">外す</button></div>`).join("")+
     (out.length?`<p class="note" style="margin-top:14px">外したスタッフ</p>`+out.map(s=>`<div class="st offs"><span class="dot" style="background:${s.c}"></span><span class="n">${s.n}</span>
       <button class="btn sub sm" data-back="${s.n}">戻す</button>${used(s.n)?"":`<button class="btn sub sm" data-del="${s.n}">完全に消す</button>`}</div>`).join(""):"");
@@ -925,9 +927,48 @@ function renderStaffAdmin(){
     const fut=db.res.filter(r=>r.staff===n&&!r.cancel&&!isBlk(r)&&r.date>=today).length;
     ask(`${n}を外しますか？`+(fut?` これから先の予約が${fut}件あります。外すと予約表に出なくなるので、先に担当を変えるか取り消してください。`:" 記録は残ります。"),()=>{find(n).on=false;save();renderAll();},"外す");
   });
+  $("staffList").querySelectorAll("[data-rn]").forEach(b=>b.onclick=()=>askName(b.dataset.rn));
   $("staffList").querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{find(b.dataset.back).on=true;save();renderAll();});
   $("staffList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>ask(`${b.dataset.del}を一覧から完全に消しますか？`,()=>{
     db.staff=db.staff.filter(s=>s.n!==b.dataset.del);save();renderAll();},"消す"));
+}
+// 名前の変更：予約・売上・休み・受付可能数・写真・未承認の仮予約の名前もまとめて置き換える
+function askName(old){
+  const box=document.createElement("div");
+  box.style.cssText="position:fixed;inset:0;background:rgba(30,28,40,.45);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px";
+  box.innerHTML=`<div class="card" style="max-width:380px;width:100%"><p style="margin:0 0 10px;font-size:15px">${esc(old)} の新しい名前</p>
+    <input id="rnIn" maxlength="10" value="${esc(old)}" style="width:100%">
+    <div id="rnMsg" class="msg"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn sub" data-a="no">やめる</button><button class="btn" data-a="yes">変える</button></div></div>`;
+  document.body.appendChild(box);
+  const inp=box.querySelector("#rnIn");inp.focus();inp.select();
+  box.onclick=e=>{
+    const a=e.target.dataset.a;if(!a&&e.target!==box)return;
+    if(a!=="yes")return box.remove();
+    const n=inp.value.trim();
+    if(n===old)return box.remove();
+    if(!/^[^<>"'&\s]{1,10}$/.test(n))return show("rnMsg","名前は10文字以内で入れてください（空白や記号 < > \" ' & は使えません）。");
+    if(db.staff.some(s=>s.n===n))return show("rnMsg",`${esc(n)}はすでに登録されています（外したスタッフも含みます）。`);
+    box.remove();renameStaff(old,n);
+  };
+}
+async function renameStaff(old,n){
+  const st=db.staff.find(s=>s.n===old);if(!st)return;
+  st.n=n;
+  db.res.forEach(r=>{if(r.staff===old)r.staff=n;});
+  db.sales.forEach(x=>{if(x.staff===old)x.staff=n;});
+  if(old in db.cap){db.cap[n]=db.cap[old];delete db.cap[old];}
+  if(old in db.off.staffWeek){db.off.staffWeek[n]=db.off.staffWeek[old];delete db.off.staffWeek[old];}
+  Object.values(db.off.day).forEach(o=>{if(o.staff&&old in o.staff){o.staff[n]=o.staff[old];delete o.staff[old];}});
+  save();renderAll();
+  let warn="";
+  if(sb&&started){
+    const a=await sb.from("mieu_requests").update({staff:n}).eq("staff",old).eq("status","pending");
+    const b=await sb.from("mieu_photos").update({staff:n}).eq("kind","staff").eq("staff",old);
+    if(a.error||b.error)warn="<br>ただし仮予約か写真の名前を置き換えられませんでした。画面を読み込み直してから、もう一度ためしてください。";
+    loadRequests();loadPhotos();
+  }
+  show("stMsg",`${esc(old)} を ${esc(n)} に変えました。これまでの予約・売上・シフトも新しい名前になっています。`+warn,!warn);
 }
 $("addStaff").onclick=()=>{
   const n=$("newStaff").value.trim();
