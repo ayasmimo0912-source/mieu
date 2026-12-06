@@ -6,5 +6,5 @@ window.MIEU_CONFIG = {
   url: "https://sldzqjhghqkxxkehlpoi.supabase.co",
   key: "sb_publishable__0gvE9yXvAcFBLi1PuIzDw_kNH-5lDm",
   // LINEのLIFF ID（公開してよい番号）。空のあいだはLINE通知なしで動きます
-  liffId: ""
+  liffId: "2013022486-Xt5jRbid"
 };
