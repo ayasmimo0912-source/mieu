@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MÏEU 予約・売上</title>
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#3d3a4b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MÏEU予約表">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <style>
@@ -184,6 +192,20 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
   .lab .cap{flex-wrap:wrap;gap:4px;font-size:11px}
   .rbtn{flex-direction:column}
   .card{padding:14px}
+  .brand{flex-wrap:wrap;row-gap:6px}
+  .topr{width:100%;margin-left:0;justify-content:flex-end}
+}
+/* タブレット（iPad縦〜横） */
+@media(min-width:641px) and (max-width:1100px){
+  main{padding:18px 14px 80px}
+}
+/* 指で押しやすく（タッチ端末） */
+@media(pointer:coarse){
+  .arrow{width:42px;height:42px}
+  .lab .cap button{width:30px;height:30px}
+  .cells.rest button{height:28px}
+  .dstrip button{padding:8px 12px}
+  .hbtn{padding:8px 12px}
 }
 </style>
 </head>
@@ -1397,6 +1419,9 @@ async function start(){
   if(!session)return showLogin();
   start();
 })();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script>
 </body>
 </html>
