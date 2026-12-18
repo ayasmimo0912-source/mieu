@@ -404,7 +404,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn sub sm" data-preset="aphia">aphia カシミヤ（14品）を追加</button>
           <button class="btn sub sm" data-preset="LADULLA">LADULLA ラデュラ（11品）を追加</button>
-          <button class="btn sub sm" data-preset="LOA">LOA ハンドクリーム（4品）を追加</button>
+          <button class="btn sub sm" data-preset="LOA">LOA ハンドクリーム・オイル（40品）を追加</button>
         </div>
       </div>
     </div>
@@ -1294,7 +1294,10 @@ const PRESETS={
     ["シャンプー スキャルプ 500mL（頭皮ケア）",4180],["リペアメント スキャルプ〈頭皮トリートメント〉500g",5940],
     ["ラメラ シャンプー 500mL（ダメージ毛）",4620],["ラメラ リペアメント〈トリートメント〉500g（ダメージ毛）",6600],
     ["ディープメンテナンス〈集中補修トリートメント〉250g",5500],["スキャルプセラム〈育毛剤〉150mL",4400],["オイルセラム〈ヘアオイル〉100mL",3520]],
-  LOA:[["THE HAND CREAM ペア ブランシュ",4400],["THE HAND CREAM ラテ ローズ",4400],["THE HAND CREAM ミスティーク ウッド",4400],["THE HAND CREAM ネロリ スモークティー",4400]]
+  LOA:[["THE HAND CREAM ペア ブランシュ",4400],["THE HAND CREAM ラテ ローズ",4400],["THE HAND CREAM ミスティーク ウッド",4400],["THE HAND CREAM ネロリ スモークティー",4400],
+    // THE OIL（マルチオイル）30mL ¥3,520／100mL ¥5,500、THE OIL "CARE"（洗い流さないオイル）30mL ¥3,850／100mL ¥6,050
+    ...["BLANCHE","Pear BLANCHE","BLEU CLAIR","Citrus Vert","JASMIN dore","LATTE ROSE","Neroli Smoke tea","MYSTIQUE WOOD","NOIR"].flatMap(k=>[
+      [`THE OIL ${k} 30mL`,3520],[`THE OIL ${k} 100mL`,5500],[`THE OIL CARE ${k} 30mL`,3850],[`THE OIL CARE ${k} 100mL`,6050]])]
 };
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=async()=>{
   const cat=b.dataset.preset, have=new Set(PRODS.map(p=>p.name));
