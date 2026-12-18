@@ -320,8 +320,26 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
       <h2>お客様用の予約ページ</h2>
       <p class="note" style="margin:-4px 0 10px">このURLをインスタのプロフィールやLINEに貼ってください。空いている時間だけが表示され、届いた予約は「予約」タブで承認します。</p>
       <div class="urlbox"><code id="bookUrl"></code><button class="btn sub sm" id="bookCopy">コピー</button><a class="btn sub sm" id="bookOpen" target="_blank" rel="noopener" style="text-decoration:none">開いてみる</a></div>
-      <p class="note">予約できるのは<b>翌日から60日先まで</b>です。お休み・予定（famiiyu+出勤など）・受付可能数は、予約表とシフトの設定がそのまま反映されます。</p>
+      <p class="note">予約できるのは<b>2027年2月8日〜4月30日</b>です（受付期間はプログラムで決めています。延ばすときはご相談ください）。お休み・予定（famiiyu+出勤など）・受付可能数は、予約表とシフトの設定がそのまま反映されます。</p>
       <p class="note" id="bookNote"></p>
+    </div>
+    <div class="card">
+      <h2>スタッフへの通知（LINE）</h2>
+      <p class="note" style="margin:-4px 0 10px">ネット予約で仮予約が入ると、ここに登録した人のLINEに<b>MÏEU公式LINEからお知らせ</b>が届きます（電話番号は送りません）。</p>
+      <ol class="note" style="padding-left:18px;margin:0 0 10px">
+        <li>受け取る人の名前を入れて「登録用リンクを作る」</li>
+        <li>できたリンクを、その人のLINEに送る（リンクは<b>24時間・1回だけ</b>使えます）</li>
+        <li>本人がLINEでリンクを開き「このLINEで通知を受け取る」を押す</li>
+        <li>本人がMÏEU公式LINEを<b>友だち追加</b>していないと届きません</li>
+      </ol>
+      <div class="row" style="align-items:flex-end">
+        <label style="flex:0 1 200px">受け取る人の名前<input id="snLabel" maxlength="20" placeholder="例：あさか"></label>
+        <div><button class="btn sm" id="snMake">登録用リンクを作る</button></div>
+      </div>
+      <div class="urlbox hide" id="snBox" style="margin-top:10px"><code id="snUrl"></code><button class="btn sub sm" id="snCopy">コピー</button></div>
+      <div id="snMsg" class="msg"></div>
+      <h3 class="sub3" style="margin-top:14px">通知を受け取る人</h3>
+      <div id="snList"><p class="note">読み込み中…</p></div>
     </div>
     <div class="card">
       <h2>予約ページの写真</h2>
@@ -1355,6 +1373,36 @@ $("bookUrl").textContent=bookUrl;$("bookOpen").href=bookUrl;
 $("bookNote").innerHTML=CFG.liffId?"このURLはLINEの中で開きます。LINEでログインしたお客様には、<b>仮予約・確定・お断りのお知らせがLINEで自動で届きます</b>。":"";
 $("bookCopy").onclick=()=>navigator.clipboard.writeText(bookUrl).then(()=>notice("URLをコピーしました")).catch(()=>notice("コピーできませんでした。長押しで選んでコピーしてください。",true));
 
+/* ---- スタッフへのLINE通知 ---- */
+async function loadStaffLine(){
+  if(!sb)return;
+  const {data,error}=await sb.from("mieu_staff_line").select("user_id,label,created_at").order("created_at");
+  if(error){$("snList").innerHTML='<p class="note">まだ使えません（Supabaseで supabase_mieu_staff_notify.sql を実行してください）。</p>';return;}
+  if(!data.length){$("snList").innerHTML='<p class="note">まだ誰も登録していません。</p>';return;}
+  $("snList").innerHTML=data.map(r=>`<div class="sp"><span class="n">${esc(r.label)}</span><span class="note" style="margin:0">${new Date(r.created_at).toLocaleDateString("ja-JP")} 登録</span><button class="btn sub sm" data-snd="${esc(r.user_id)}" data-snl="${esc(r.label)}">解除</button></div>`).join("");
+  $("snList").querySelectorAll("[data-snd]").forEach(b=>b.onclick=async()=>{
+    if(!confirm(`${b.dataset.snl} さんへの通知をやめますか？`))return;
+    const {error}=await sb.from("mieu_staff_line").delete().eq("user_id",b.dataset.snd);
+    if(error)return notice("解除できませんでした。",true);
+    notice("通知をやめました。");loadStaffLine();
+  });
+}
+$("snMake").onclick=async()=>{
+  const label=$("snLabel").value.trim();
+  if(!label)return show("snMsg","受け取る人の名前を入れてください。");
+  if(!CFG.liffId)return show("snMsg","LINEの設定（config.js の liffId）がありません。");
+  const abc="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", r=new Uint32Array(20);
+  crypto.getRandomValues(r);const code=[...r].map(x=>abc[x%abc.length]).join("");
+  $("snMake").disabled=true;
+  const {error}=await sb.from("mieu_staff_codes").insert({code,label:label.slice(0,20)});
+  $("snMake").disabled=false;
+  if(error)return show("snMsg","作れませんでした。Supabaseで supabase_mieu_staff_notify.sql を実行済みか確認してください。");
+  const url=`https://liff.line.me/${encodeURIComponent(CFG.liffId)}?staff=${code}`;
+  $("snUrl").textContent=url;$("snBox").classList.remove("hide");
+  show("snMsg",`${esc(label)} さん用のリンクができました。コピーして本人のLINEに送ってください（24時間有効）。`,true);
+};
+$("snCopy").onclick=()=>navigator.clipboard.writeText($("snUrl").textContent).then(()=>notice("リンクをコピーしました")).catch(()=>notice("コピーできませんでした。長押しで選んでコピーしてください。",true));
+
 /* ---- ログイン ---- */
 function showLogin(msg){$("login").classList.remove("hide");if(msg)show("lMsg",msg);}
 $("lBtn").onclick=async()=>{
@@ -1407,7 +1455,7 @@ async function start(){
     setMonth(0);renderAll();
     if(!had)await pushState(); else await publish();
     setSync("保存済み");
-    loadRequests();loadMenus();loadProducts();loadPhotos();
+    loadRequests();loadMenus();loadProducts();loadPhotos();loadStaffLine();
     setInterval(loadRequests,60000);
     window.addEventListener("focus",refreshIfStale);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshIfStale();});

@@ -154,6 +154,15 @@ footer{text-align:center;font-size:11px;color:#b3a69b;letter-spacing:.2em;margin
     </div>
   </section>
 
+  <!-- スタッフ通知の登録（お店が作ったリンクで開いたときだけ） -->
+  <section class="card hide" id="sStaff">
+    <h2>スタッフ通知の登録</h2>
+    <p class="lead" id="stMsg">確認中…</p>
+    <button class="btn hide" id="stBtn">このLINEで通知を受け取る</button>
+    <a class="line hide" id="stAdd" href="https://lin.ee/SX3StHw" target="_blank" rel="noopener">MÏEU 公式LINEを友だち追加</a>
+    <div class="err hide" id="stErr"></div>
+  </section>
+
   <div class="err hide" id="loadErr"></div>
   <footer>MÏEU</footer>
 </main>
@@ -353,7 +362,51 @@ async function loadFree(){
   FREE=data||{open:540,close:1020,lead:1,horizon:60,staff:[],days:{}};
   if(!FREE.days)FREE.days={};
 }
+/* スタッフ通知の登録（?staff=合言葉 で開いたとき） */
+function staffCode(){
+  const ok=c=>c&&/^[A-Za-z0-9]{16,40}$/.test(c)?c:null;
+  const q=new URLSearchParams(location.search);
+  let c=ok(q.get("staff"));
+  if(!c){const st=q.get("liff.state");if(st){try{c=ok(new URLSearchParams(st.slice(st.indexOf("?")+1)).get("staff"));}catch(e){}}}
+  try{if(c)sessionStorage.setItem("mieuStaff",c);else c=ok(sessionStorage.getItem("mieuStaff"));}catch(e){}
+  return c;
+}
+async function staffMode(code){
+  ["s1","steps","gal","dots","lineBox"].forEach(id=>$(id).classList.add("hide"));
+  $("sStaff").classList.remove("hide");
+  const msg=t=>{$("stMsg").innerHTML=t;}, err=t=>{$("stErr").textContent=t;$("stErr").classList.toggle("hide",!t);};
+  if(!sb||!CFG.liffId||!window.liff)return msg("このページは準備中です。お店に確認してください。");
+  try{
+    await liff.init({liffId:CFG.liffId});
+    if(!liff.isLoggedIn()){
+      msg("仮予約が入ったときのお知らせを、このLINEで受け取れるようにします。まずLINEでログインしてください。");
+      $("stBtn").textContent="LINEでログイン";$("stBtn").classList.remove("hide");
+      $("stBtn").onclick=()=>liff.login({redirectUri:location.href.split("#")[0]});
+      return;
+    }
+    msg("仮予約が入ったときのお知らせを、<b>このLINE</b>で受け取れるようにします。");
+    $("stBtn").classList.remove("hide");
+    $("stBtn").onclick=async()=>{
+      err("");$("stBtn").disabled=true;
+      try{
+        const {data,error}=await sb.rpc("mieu_staff_register",{p_token:liff.getIDToken(),p_code:code});
+        if(error)throw error;
+        if(!data||!data.ok){$("stBtn").disabled=false;return err((data&&data.error)||"登録できませんでした。");}
+        try{sessionStorage.removeItem("mieuStaff");}catch(e){}
+        $("stBtn").classList.add("hide");
+        let friend=true;try{friend=(await liff.getFriendship()).friendFlag;}catch(e){}
+        msg(`✓ <b>${esc(data.label)}</b> さんのLINEを通知先に登録しました。<br>`+(friend
+          ?"確認のメッセージがMÏEU公式LINEから届いていれば完了です。"
+          :"<b>MÏEU公式LINEを友だち追加</b>すると、お知らせが届くようになります。"));
+        $("stAdd").classList.toggle("hide",friend);
+      }catch(e){$("stBtn").disabled=false;err("登録できませんでした。時間をおいてもう一度お試しください。");}
+    };
+  }catch(e){msg("LINEアプリの中で開き直してください。");}
+}
+
 (async function(){
+  const sc=staffCode();
+  if(sc)return staffMode(sc);
   go(1);
   initLine();
   if(!sb){$("menus").innerHTML="";return fail("ただいま予約ページを準備中です。公式LINEからご予約ください。");}
