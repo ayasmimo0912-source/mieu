@@ -51,6 +51,11 @@ h2{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
 .month{font-size:13px;font-weight:700;color:var(--sub);margin:4px 0 8px}
 .times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tm{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.alts{margin-top:12px}
+.alts .al{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
+.alts .al span{flex:1}
+.alts .al button{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.alts .add{display:block;width:100%;margin-top:8px;border:1.5px dashed #d9c8b8;background:#fffaf5;border-radius:12px;padding:11px;font:inherit;font-weight:600;color:var(--main);cursor:pointer}
 .tm.on{background:var(--main);border-color:var(--main);color:#fff}
 .empty{text-align:center;color:var(--sub);font-size:14px;padding:18px 0}
 label{display:block;font-size:13px;color:var(--sub);margin:14px 0 6px;font-weight:600}
@@ -123,13 +128,15 @@ footer{text-align:center;font-size:11px;color:#b3a69b;letter-spacing:.2em;margin
     <div class="month" id="month"></div>
     <div class="dates" id="dates"></div>
     <div id="times" style="margin-top:12px"></div>
-    <button class="back" data-go="2">担当を選び直す</button>
+    <button class="back" data-go="2" id="s3back">担当を選び直す</button>
+    <button class="back hide" id="altCancel">第1希望の確認に戻る</button>
   </section>
 
   <!-- 4 お客様情報 -->
   <section class="card hide" id="s4">
     <h2>お客様情報</h2>
     <div class="sum" id="sum"></div>
+    <div class="alts" id="alts"></div>
     <label for="fName">お名前<span class="rq">必須</span></label>
     <input id="fName" autocomplete="name" maxlength="40" placeholder="例：山田 花子">
     <label for="fPhone">電話番号<span class="rq">必須</span></label>
@@ -181,7 +188,7 @@ const fmtDate=d=>{const x=new Date(d+"T00:00");return `${x.getMonth()+1}月${x.g
 const CFG=window.MIEU_CONFIG||{};
 const sb=(window.supabase&&CFG.url&&CFG.key&&!String(CFG.key).includes("ここに"))?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false}}):null;
 
-const sel={menu:null,staff:"",date:"",start:null};
+const sel={menu:null,staff:"",date:"",start:null,alts:[],altMode:false,main:null};
 let MENUS=[], FREE=null;
 
 function go(n){
@@ -214,7 +221,7 @@ function renderMenus(){
   });
   $("menus").innerHTML=h;
   $("menus").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
-    sel.menu=MENUS.find(m=>m.id===b.dataset.m);sel.date="";sel.start=null;
+    sel.menu=MENUS.find(m=>m.id===b.dataset.m);sel.date="";sel.start=null;sel.alts=[];
     renderStaffs();go(2);
   });
 }
@@ -228,7 +235,7 @@ function renderStaffs(){
     const av=x.v?(ph?`<img class="av" src="${esc(ph)}" alt="" loading="lazy">`:`<span class="av">${esc(x.n.slice(0,1))}</span>`):`<span class="av">✦</span>`;
     return `<button class="opt" data-s="${esc(x.v)}">${av}<span class="nm">${esc(x.n)}${x.s?`<span class="sm">${esc(x.s)}</span>`:""}</span><span class="pr">›</span></button>`;
   }).join("");
-  $("staffs").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel.staff=b.dataset.s;sel.date="";sel.start=null;renderDates();go(3);});
+  $("staffs").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sel.staff=b.dataset.s;sel.date="";sel.start=null;sel.alts=[];sel.altMode=false;renderDates();go(3);});
 }
 
 /* 3 日時：その日の開始できる時間 */
@@ -248,7 +255,8 @@ function startsFor(d){
   return out;
 }
 function renderDates(){
-  $("s3lead").textContent=`${sel.menu.name}／${sel.staff||"指名なし"}`;
+  $("s3lead").textContent=sel.altMode?`第${sel.alts.length+2}希望の日時をお選びください（${sel.menu.name}／${sel.staff||"指名なし"}）`:`${sel.menu.name}／${sel.staff||"指名なし"}`;
+  $("s3back").classList.toggle("hide",sel.altMode);$("altCancel").classList.toggle("hide",!sel.altMode);
   const keys=[], base=new Date(); base.setHours(0,0,0,0);
   for(let k=FREE.lead;k<=FREE.horizon;k++){const x=new Date(base);x.setDate(x.getDate()+k);keys.push(ymd(x));}
   // 受付開始日（オープン日）より前は出さない：お店が公開している最初の日から並べる
@@ -266,16 +274,35 @@ function renderDates(){
   $("month").textContent=fmtDate(sel.date);
   const ts=startsFor(sel.date);
   $("times").innerHTML=ts.length?`<div class="times">${ts.map(t=>`<button class="tm" data-t="${t}">${toHM(t)}</button>`).join("")}</div>`:'<p class="empty">この日は空きがありません</p>';
-  $("times").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{sel.start=+b.dataset.t;renderSum();$("sendErr").classList.add("hide");go(4);});
+  $("times").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{
+    if(sel.altMode){
+      const c={date:sel.date,start:+b.dataset.t};
+      const same=x=>x.date===c.date&&x.start===c.start;
+      if(!same(sel.main)&&!sel.alts.some(same))sel.alts.push(c);
+      sel.date=sel.main.date;sel.start=sel.main.start;sel.altMode=false;
+    }else{
+      sel.start=+b.dataset.t;sel.alts=sel.alts.filter(x=>!(x.date===sel.date&&x.start===sel.start));
+    }
+    renderSum();$("sendErr").classList.add("hide");go(4);});
 }
 
 /* 4 確認・送信 */
 function sumHtml(){
   return [["メニュー",sel.menu.name],["料金",yen(sel.menu)],["担当",sel.staff||"指名なし（おまかせ）"],
-    ["日時",`${fmtDate(sel.date)} ${toHM(sel.start)}〜`],["所要時間",`約${durLabel(sel.menu.dur)}`]]
+    [sel.alts.length?"第1希望":"日時",`${fmtDate(sel.date)} ${toHM(sel.start)}〜`],
+    ...sel.alts.map((a,i)=>[`第${i+2}希望`,`${fmtDate(a.date)} ${toHM(a.start)}〜`]),
+    ["所要時間",`約${durLabel(sel.menu.dur)}`]]
     .map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join("");
 }
-function renderSum(){$("sum").innerHTML=sumHtml();}
+function renderSum(){
+  $("sum").innerHTML=sumHtml();
+  $("alts").innerHTML=sel.alts.map((a,i)=>`<div class="al"><span>第${i+2}希望　${esc(fmtDate(a.date))} ${toHM(a.start)}〜</span><button data-rm="${i}">取り消す</button></div>`).join("")
+    +(sel.alts.length<2?`<button class="add" id="altAdd">＋ 第${sel.alts.length+2}希望を追加する（任意）</button>`:"")
+    +`<p class="info" style="margin-top:6px">ご都合のよい日時をほかにも選んでおくと、第1希望が難しい場合にお店から調整しやすくなります。</p>`;
+  $("alts").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{sel.alts.splice(+b.dataset.rm,1);renderSum();});
+  if($("altAdd"))$("altAdd").onclick=()=>{sel.main={date:sel.date,start:sel.start};sel.altMode=true;renderDates();go(3);};
+}
+$("altCancel").onclick=()=>{sel.date=sel.main.date;sel.start=sel.main.start;sel.altMode=false;renderSum();go(4);};
 $("send").onclick=async()=>{
   const name=$("fName").value.trim(), phone=$("fPhone").value.replace(/[^0-9０-９]/g,"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
   const errBox=$("sendErr"); errBox.classList.add("hide");
@@ -284,7 +311,7 @@ $("send").onclick=async()=>{
   $("send").disabled=true;$("send").textContent="送信中…";
   try{
     const {data,error}=await sb.rpc("mieu_request",{p_date:sel.date,p_start:sel.start,p_dur:sel.menu.dur,p_staff:sel.staff,
-      p_menu:(sel.menu.kind==="coupon"?"【クーポン】":"")+sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken()});
+      p_menu:(sel.menu.kind==="coupon"?"【クーポン】":"")+sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken(),p_alts:sel.alts.map(a=>({date:a.date,start:a.start}))});
     if(error)throw error;
     if(!data||!data.ok){
       errBox.textContent=(data&&data.error)||"送信できませんでした。";errBox.classList.remove("hide");
