@@ -512,8 +512,11 @@ function fillStaffSel(){["rStaff","kStaff"].forEach(id=>{const v=$(id).value;$(i
 fillStaffSel();
 for(let m=OPEN;m<CLOSE;m+=30)$("rStart").insertAdjacentHTML("beforeend",`<option>${toHM(m)}</option>`);
 $("rStart").value="10:00";
+const OPEN_FROM="2027-02-08";    // 受付開始日（オープン日）。予約表もこの日から表示する
+const OPEN_UNTIL="2027-04-30";   // ネット予約の受付最終日。延ばすときはここを変える
 const today=ymd(new Date());
-$("rDate").value=$("vDate").value=$("kDate").value=today;
+const startDay=today<OPEN_FROM?OPEN_FROM:today;
+$("rDate").value=$("vDate").value=startDay;$("kDate").value=today;
 
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
@@ -896,7 +899,7 @@ function renderOff(){
     save();renderAll();
   });
 }
-let offYM=today.slice(0,7);
+let offYM=startDay.slice(0,7);
 function shiftYM(n){const [y,m]=offYM.split("-").map(Number);const d=new Date(y,m-1+n,1);offYM=d.getFullYear()+"-"+pad(d.getMonth()+1);renderMonth();}
 $("mPrev").onclick=()=>shiftYM(-1);$("mNext").onclick=()=>shiftYM(1);$("mThis").onclick=()=>{offYM=today.slice(0,7);renderMonth();};
 function renderMonth(){
@@ -1006,8 +1009,8 @@ function renderAll(){syncStaff();fillStaffSel();renderStaffAdmin();renderOff();r
    ============================================================ */
 const CFG=window.MIEU_CONFIG||{};
 const sb=(window.supabase&&CFG.url&&CFG.key&&!String(CFG.key).includes("ここに"))?window.supabase.createClient(CFG.url,CFG.key):null;
-const LEAD=1, HORIZON=60;          // 予約ページ：翌日〜60日先
-const OPEN_FROM="2027-02-08";    // ネット予約の受付開始日（オープン日）。これより前の日は予約ページに出さない
+// 予約ページ：翌日以降で OPEN_FROM〜OPEN_UNTIL の日だけ受け付ける
+const LEAD=1, HORIZON=Math.max(0,Math.round((new Date(OPEN_UNTIL+"T00:00")-new Date(today+"T00:00"))/864e5));
 let stateAt=null, saveTimer=null, started=false, REQ=[], MENUS=[];
 
 function notice(msg,bad){
@@ -1022,7 +1025,7 @@ function buildPublic(){
   const days={}, base=new Date(today+"T00:00");
   for(let k=0;k<=HORIZON;k++){
     const x=new Date(base);x.setDate(x.getDate()+k);const d=ymd(x);
-    if(d<OPEN_FROM||shopOff(d))continue;
+    if(d<OPEN_FROM||d>OPEN_UNTIL||shopOff(d))continue;
     const list=live(d), staff={}, shop=[];
     STAFF.forEach(s=>{
       if(staffOff(d,s.n))return;

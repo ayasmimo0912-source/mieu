@@ -347,7 +347,7 @@ async function loadPhotos(){
 /* 読み込み */
 async function loadFree(){
   const base=new Date();base.setHours(0,0,0,0);
-  const to=new Date(base);to.setDate(to.getDate()+62);
+  const to=new Date(base);to.setDate(to.getDate()+200);
   const {data,error}=await sb.rpc("mieu_free_range",{p_from:ymd(base),p_to:ymd(to)});
   if(error)throw error;
   FREE=data||{open:540,close:1200,lead:1,horizon:60,staff:[],days:{}};
