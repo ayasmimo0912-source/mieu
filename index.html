@@ -1007,6 +1007,7 @@ function renderAll(){syncStaff();fillStaffSel();renderStaffAdmin();renderOff();r
 const CFG=window.MIEU_CONFIG||{};
 const sb=(window.supabase&&CFG.url&&CFG.key&&!String(CFG.key).includes("ここに"))?window.supabase.createClient(CFG.url,CFG.key):null;
 const LEAD=1, HORIZON=60;          // 予約ページ：翌日〜60日先
+const OPEN_FROM="2027-02-08";    // ネット予約の受付開始日（オープン日）。これより前の日は予約ページに出さない
 let stateAt=null, saveTimer=null, started=false, REQ=[], MENUS=[];
 
 function notice(msg,bad){
@@ -1021,7 +1022,7 @@ function buildPublic(){
   const days={}, base=new Date(today+"T00:00");
   for(let k=0;k<=HORIZON;k++){
     const x=new Date(base);x.setDate(x.getDate()+k);const d=ymd(x);
-    if(shopOff(d))continue;
+    if(d<OPEN_FROM||shopOff(d))continue;
     const list=live(d), staff={}, shop=[];
     STAFF.forEach(s=>{
       if(staffOff(d,s.n))return;

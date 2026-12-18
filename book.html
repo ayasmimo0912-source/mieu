@@ -242,6 +242,9 @@ function renderDates(){
   $("s3lead").textContent=`${sel.menu.name}／${sel.staff||"指名なし"}`;
   const keys=[], base=new Date(); base.setHours(0,0,0,0);
   for(let k=FREE.lead;k<=FREE.horizon;k++){const x=new Date(base);x.setDate(x.getDate()+k);keys.push(ymd(x));}
+  // 受付開始日（オープン日）より前は出さない：お店が公開している最初の日から並べる
+  const first=Object.keys(FREE.days).sort()[0];
+  if(first){while(keys.length&&keys[0]<first)keys.shift();}
   const avail=Object.fromEntries(keys.map(d=>[d,startsFor(d).length]));
   if(!sel.date){sel.date=keys.find(d=>avail[d])||"";}
   $("dates").innerHTML=keys.map(d=>{
