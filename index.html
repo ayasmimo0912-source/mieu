@@ -398,6 +398,14 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
         <button class="btn" id="npAdd" style="flex:0 0 auto">追加する</button>
       </div>
       <div id="pMsg" class="msg"></div>
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <h3 class="sub3" style="margin-top:0">メーカーの商品をまとめて追加</h3>
+        <p class="note" style="margin:-4px 0 10px">押すと、その商品一覧（メーカー公式の税込定価）をまとめて入れます。すでに同じ名前の商品があるものは入れません。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sub sm" data-preset="aphia">aphia カシミヤ（14品）を追加</button>
+          <button class="btn sub sm" data-preset="LADULLA">LADULLA ラデュラ（11品）を追加</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1273,6 +1281,30 @@ function renderProducts(){
     },"削除する");
   });
 }
+/* メーカーの商品一覧（税込定価・2026/12/18 公式サイトより） */
+const PRESETS={
+  aphia:[["カシミヤサボン ピュア〈シャンプー〉250mL",3740],["カシミヤサボン ピュア〈シャンプー〉500mL レフィル",6160],["カシミヤサボン ピュア〈シャンプー〉500mL ボトルセット",7480],
+    ["カシミヤマスク ピュア〈トリートメント〉200g",4180],["カシミヤマスク ピュア〈トリートメント〉500g レフィル",7700],["カシミヤマスク ピュア〈トリートメント〉500g ボトルセット",9020],
+    ["カシミヤサボン ディープ〈シャンプー〉250mL",3960],["カシミヤサボン ディープ〈シャンプー〉500mL レフィル",6710],["カシミヤサボン ディープ〈シャンプー〉500mL ボトルセット",8030],
+    ["カシミヤマスク ディープ〈トリートメント〉200g",4400],["カシミヤマスク ディープ〈トリートメント〉500g レフィル",8030],["カシミヤマスク ディープ〈トリートメント〉500g ボトルセット",9350],
+    ["カシミヤウォーター〈洗い流さない〉150mL",3520],["カシミヤエマルジョン〈洗い流さない〉95g",3740]],
+  LADULLA:[["シャンプー ライト 500mL（軟毛〜普通毛）",4180],["リペアメント ライト〈トリートメント〉500g（軟毛〜普通毛）",5940],
+    ["シャンプー スムース 500mL（普通毛〜硬毛）",4180],["リペアメント スムース〈トリートメント〉500g（普通毛〜硬毛）",5940],
+    ["シャンプー スキャルプ 500mL（頭皮ケア）",4180],["リペアメント スキャルプ〈頭皮トリートメント〉500g",5940],
+    ["ラメラ シャンプー 500mL（ダメージ毛）",4620],["ラメラ リペアメント〈トリートメント〉500g（ダメージ毛）",6600],
+    ["ディープメンテナンス〈集中補修トリートメント〉250g",5500],["スキャルプセラム〈育毛剤〉150mL",4400],["オイルセラム〈ヘアオイル〉100mL",3520]]
+};
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=async()=>{
+  const cat=b.dataset.preset, have=new Set(PRODS.map(p=>p.name));
+  let sort=Math.max(0,...PRODS.map(p=>p.sort));
+  const rows=PRESETS[cat].filter(([n])=>!have.has(n)).map(([name,price])=>({cat,name,price,sort:++sort,active:true}));
+  if(!rows.length)return show("pMsg",`${cat} の商品はすべて登録済みです。`,true);
+  b.disabled=true;
+  const {error}=await sb.from("mieu_products").insert(rows);
+  b.disabled=false;
+  if(error)return show("pMsg","追加できませんでした。通信状況を確認してもう一度押してください。");
+  show("pMsg",`${cat} の商品を ${rows.length} 品追加しました。`,true);loadProducts();
+});
 $("npAdd").onclick=async()=>{
   const name=$("npName").value.trim();
   if(!name)return show("pMsg","商品名を入れてください。");
