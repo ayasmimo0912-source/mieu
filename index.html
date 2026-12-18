@@ -99,7 +99,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
 .rbtn{display:flex;gap:6px;margin-top:8px}
 .rbtn .btn{padding:5px 10px;font-size:12px}
 .rstat{font-size:11px;color:var(--sub);margin-top:4px}
-.track{position:relative;flex:0 0 1144px;cursor:copy;
+.track{position:relative;flex:0 0 832px;cursor:copy;
   background-image:repeating-linear-gradient(90deg,transparent 0 51px,#ece9ee 51px 52px),repeating-linear-gradient(90deg,transparent 0 103px,#ddd8e0 103px 104px)}
 .lane{position:absolute;left:0;right:0;border-bottom:1px dotted #e6e2e8;pointer-events:none}
 .ev{position:absolute;border-radius:6px;background:#f4f2f6;border:1px solid #d9d4de;padding:4px 7px;overflow:hidden;line-height:1.35;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05)}
@@ -505,7 +505,7 @@ const toMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
 const toHM=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const staffColor=n=>(db.staff.find(s=>s.n===n)||{}).c||"#999";
-const OPEN=9*60, CLOSE=20*60;
+const OPEN=9*60, CLOSE=17*60;   // 営業時間 9:00〜17:00（閉店17時）
 
 /* 初期化 */
 function fillStaffSel(){["rStaff","kStaff"].forEach(id=>{const v=$(id).value;$(id).innerHTML=STAFF.map(s=>`<option>${s.n}</option>`).join("");if(STAFF.some(s=>s.n===v))$(id).value=v;});}
@@ -588,7 +588,7 @@ $("rSave").onclick=()=>{
     menu:type==="blk"?"":$("rMenu").value.trim(),shimei:type==="res"&&$("rShimei").checked,
     sb:type==="blk"||$("rSB").checked,done:false,cancel:false};
   if(!r.date||!r.name)return show("rMsg",type==="blk"?"日付と予定の内容を入れてください。":"日付とお客様名を入れてください。");
-  if(endOf(r)>CLOSE)return show("rMsg","閉店時間（20:00）を超えています。");
+  if(endOf(r)>CLOSE)return show("rMsg","閉店時間（17:00）を超えています。");
   const c=conflicts(r);
   if(c.length)return show("rMsg","<b>登録できません。</b><br>"+c.join("<br>"));
   db.res.push(r);save();
