@@ -37,7 +37,11 @@ h2{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
 .opt.on{border-color:var(--main);background:#faf4ee}
 .opt .nm{flex:1;font-weight:600;font-size:15px;line-height:1.5}
 .opt .sm{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:2px}
-.opt .pr{font-weight:700;white-space:nowrap;color:var(--main)}
+.opt .pr{font-weight:700;white-space:nowrap;color:var(--main);text-align:right}
+.opt .pr s{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.cancel{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:12px;line-height:1.8;color:var(--sub)}
+.cancel b{display:block;margin-bottom:4px;font-size:13px;color:#4a3f36}
+.cancel table{border-collapse:collapse}.cancel td{padding:0 14px 0 0}
 .dates{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scroll-snap-type:x proximity}
 .dt{flex:0 0 58px;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:8px 0 6px;text-align:center;font:inherit;color:inherit;cursor:pointer;scroll-snap-align:start}
 .dt small{display:block;font-size:11px;color:var(--sub)}
@@ -161,6 +165,11 @@ footer{text-align:center;font-size:11px;color:#b3a69b;letter-spacing:.2em;margin
     <label for="fNote">ご要望・ご相談（任意）</label>
     <textarea id="fNote" maxlength="300" placeholder="例：前回と同じカラーで／トリートメントも追加したい"></textarea>
     <p class="info">・この時点ではまだ<b>仮予約</b>です。お店で確認のうえ、お電話またはLINEで確定のご連絡をいたします。<br>・お名前・電話番号は、ご予約の確認とご連絡のためだけに使います。</p>
+    <div class="cancel"><b>キャンセル規定</b><table>
+      <tr><td>3日前〜2日前</td><td>ご予約料金の50%</td></tr>
+      <tr><td>前日</td><td>ご予約料金の80%</td></tr>
+      <tr><td>当日・無断キャンセル</td><td>ご予約料金の100%</td></tr></table>
+      ※15分以上の遅刻はキャンセル扱いとなる場合があります。<br>※ご変更・キャンセルは公式LINEからご連絡ください。</div>
     <div style="margin-top:16px"><button class="btn" id="send">この内容で仮予約する</button></div>
     <div class="err hide" id="sendErr"></div>
     <button class="back" data-go="3">日時を選び直す</button>
@@ -197,6 +206,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const toHM=m=>Math.floor(m/60)+":"+pad(m%60);
+// 正規料金があれば値段の上に線を引いて出す
+const regHtml=m=>m.reg_price>0&&m.price!=null&&m.reg_price>m.price?`<s>¥${m.reg_price.toLocaleString()}</s>`:"";
 const yen=m=>m.price==null?"要問い合わせ":"¥"+m.price.toLocaleString()+(m.price_from?"〜":"");
 const durLabel=m=>(m>=60?Math.floor(m/60)+"時間":"")+(m%60?m%60+"分":"");
 const W7="日月火水木金土";
@@ -229,12 +240,12 @@ function renderMenus(){
     h+=`<div class="cat">COUPON　クーポン</div>`;
     cps.forEach(m=>{
       const u=m.until?new Date(m.until+"T00:00"):null;
-      h+=`<button class="opt cp" data-m="${esc(m.id)}"><span class="nm">${m.new_only?'<span class="bdg nw">新規限定</span>':""}${u?`<span class="bdg">${u.getMonth()+1}/${u.getDate()}まで</span>`:""}<br>${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${yen(m)}</span></button>`;
+      h+=`<button class="opt cp" data-m="${esc(m.id)}"><span class="nm">${m.new_only?'<span class="bdg nw">新規限定</span>':""}${u?`<span class="bdg">${u.getMonth()+1}/${u.getDate()}まで</span>`:""}<br>${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
     });
   }
   MENUS.filter(m=>m.kind!=="coupon"&&m.dur>0).forEach(m=>{
     if(m.cat!==last){h+=`<div class="cat">${esc(m.cat||"メニュー")}</div>`;last=m.cat;}
-    h+=`<button class="opt" data-m="${esc(m.id)}"><span class="nm">${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${yen(m)}</span></button>`;
+    h+=`<button class="opt" data-m="${esc(m.id)}"><span class="nm">${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
   });
   $("menus").innerHTML=h;
   $("menus").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{

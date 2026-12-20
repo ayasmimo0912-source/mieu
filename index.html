@@ -372,6 +372,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
       <div class="row" style="margin-top:14px;align-items:flex-end">
         <label style="flex:2 1 220px">クーポン名<input id="ncName" placeholder="例：【新規】羽エクステ10本"></label>
         <label style="flex:0 1 130px">料金（税込）<input id="ncPrice" type="number" inputmode="numeric" min="0"></label>
+        <label style="flex:0 1 130px">正規料金（任意）<input id="ncReg" type="number" inputmode="numeric" min="0" placeholder="割引前"></label>
         <label style="flex:0 1 130px">所要時間<select id="ncDur"></select></label>
         <label style="flex:0 1 160px">期限（空＝なし）<input id="ncUntil" type="date"></label>
         <label style="flex:0 0 auto"><span class="chk" style="margin:0 0 10px"><input type="checkbox" id="ncNew">新規限定</span></label>
@@ -1236,6 +1237,7 @@ function menuRow(m,coupon){
       ${coupon?"":`<td><input data-k="cat" value="${esc(m.cat)}" maxlength="20" style="width:96px"></td>`}
       <td><input data-k="name" value="${esc(m.name)}" maxlength="60" style="min-width:220px"></td>
       <td><input data-k="price" type="number" inputmode="numeric" min="0" value="${m.price??""}" placeholder="問合せ" style="width:100px"></td>
+      ${coupon?`<td><input data-k="reg_price" type="number" inputmode="numeric" min="0" value="${m.reg_price??""}" placeholder="なし" style="width:100px"></td>`:""}
       ${coupon?"":`<td style="text-align:center"><input type="checkbox" data-k="price_from" ${m.price_from?"checked":""} title="料金に「〜」をつける"></td>`}
       <td><select data-k="dur" style="width:110px">${durOpts(m.dur)}</select></td>
       ${coupon?`<td style="text-align:center"><input type="checkbox" data-k="new_only" ${m.new_only?"checked":""}></td>
@@ -1246,20 +1248,20 @@ function menuRow(m,coupon){
 function renderMenus(){
   const menus=MENUS.filter(m=>m.kind!=="coupon"), cps=MENUS.filter(m=>m.kind==="coupon");
   $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th></th></tr>`+menus.map(m=>menuRow(m,false)).join("");
-  $("couponTable").innerHTML=`<tr><th>予約ページ</th><th>クーポン名</th><th>料金（税込）</th><th>所要時間</th><th>新規限定</th><th>期限</th><th>説明</th><th></th></tr>`+
-    (cps.length?cps.map(m=>menuRow(m,true)).join(""):`<tr><td colspan="8" style="color:var(--sub)">まだありません。下から追加してください。</td></tr>`);
+  $("couponTable").innerHTML=`<tr><th>予約ページ</th><th>クーポン名</th><th>料金（税込）</th><th>正規料金</th><th>所要時間</th><th>新規限定</th><th>期限</th><th>説明</th><th></th></tr>`+
+    (cps.length?cps.map(m=>menuRow(m,true)).join(""):`<tr><td colspan="9" style="color:var(--sub)">まだありません。下から追加してください。</td></tr>`);
   ["menuTable","couponTable"].forEach(tid=>{
     const msg=tid==="menuTable"?"mMsg":"cMsg";
     $(tid).querySelectorAll("[data-k]").forEach(el=>el.onchange=async()=>{
       const id=el.closest("tr").dataset.id, k=el.dataset.k;
       let v=el.type==="checkbox"?el.checked:el.value;
-      if(k==="price")v=v===""?null:Math.max(0,Math.min(9999999,Math.floor(Number(v)||0)));
+      if(k==="price"||k==="reg_price")v=v===""?null:Math.max(0,Math.min(9999999,Math.floor(Number(v)||0)));
       if(k==="dur")v=Number(v);
       if(k==="until")v=/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
       if(k==="name"||k==="cat"||k==="note")v=String(v).trim().slice(0,k==="name"?60:k==="cat"?20:80);
       if(k==="name"&&!v)return renderMenus();
       const {error}=await sb.from("mieu_menus").update({[k]:v}).eq("id",id);
-      if(error)return show(msg,"保存できませんでした。通信状況を確認してください。");
+      if(error)return show(msg,k==="reg_price"?"保存できませんでした。Supabaseで正規料金のSQL（supabase_mieu_reg_price.sql）を実行したか確認してください。":"保存できませんでした。通信状況を確認してください。");
       const m=MENUS.find(x=>x.id===id);if(m)m[k]=v;
       show(msg,"保存しました。",true);
       if(k==="until")renderMenus();
@@ -1288,11 +1290,12 @@ $("ncAdd").onclick=async()=>{
   if(!name)return show("cMsg","クーポン名を入れてください。");
   if(Number($("ncDur").value)<=0)return show("cMsg","所要時間を選んでください（予約ページで時間を選ぶのに使います）。");
   const price=$("ncPrice").value===""?null:Math.max(0,Math.min(9999999,Math.floor(Number($("ncPrice").value)||0)));
+  const reg=$("ncReg").value===""?null:Math.max(0,Math.min(9999999,Math.floor(Number($("ncReg").value)||0)));
   const until=/^\d{4}-\d{2}-\d{2}$/.test($("ncUntil").value)?$("ncUntil").value:null;
   const {error}=await sb.from("mieu_menus").insert({name:name.slice(0,60),cat:"クーポン",price,dur:Number($("ncDur").value),
-    sort:nextSort(),public:true,kind:"coupon",new_only:$("ncNew").checked,until,note:$("ncNote").value.trim().slice(0,80)});
+    sort:nextSort(),public:true,kind:"coupon",new_only:$("ncNew").checked,until,note:$("ncNote").value.trim().slice(0,80),...(reg?{reg_price:reg}:{})});
   if(error)return show("cMsg","追加できませんでした。Supabaseで最新のSQLを実行したか確認してください。");
-  ["ncName","ncPrice","ncUntil","ncNote"].forEach(id=>$(id).value="");$("ncNew").checked=false;
+  ["ncName","ncPrice","ncReg","ncUntil","ncNote"].forEach(id=>$(id).value="");$("ncNew").checked=false;
   show("cMsg",`「${esc(name)}」を追加しました。`,true);loadMenus();
 };
 
