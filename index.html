@@ -417,6 +417,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
           <button class="btn sub sm" data-preset="aphia">aphia カシミヤ（14品）を追加</button>
           <button class="btn sub sm" data-preset="LADULLA">LADULLA ラデュラ（11品）を追加</button>
           <button class="btn sub sm" data-preset="LOA">LOA ハンドクリーム・オイル（40品）を追加</button>
+          <button class="btn sub sm" data-preset="mezzoforte">メゾフォルテ（15品）を追加</button>
         </div>
       </div>
     </div>
@@ -1368,7 +1369,13 @@ const PRESETS={
   LOA:[["THE HAND CREAM ペア ブランシュ",4400],["THE HAND CREAM ラテ ローズ",4400],["THE HAND CREAM ミスティーク ウッド",4400],["THE HAND CREAM ネロリ スモークティー",4400],
     // THE OIL（マルチオイル）30mL ¥3,520／100mL ¥5,500、THE OIL "CARE"（洗い流さないオイル）30mL ¥3,850／100mL ¥6,050
     ...["BLANCHE","Pear BLANCHE","BLEU CLAIR","Citrus Vert","JASMIN dore","LATTE ROSE","Neroli Smoke tea","MYSTIQUE WOOD","NOIR"].flatMap(k=>[
-      [`THE OIL ${k} 30mL`,3520],[`THE OIL ${k} 100mL`,5500],[`THE OIL CARE ${k} 30mL`,3850],[`THE OIL CARE ${k} 100mL`,6050]])]
+      [`THE OIL ${k} 30mL`,3520],[`THE OIL ${k} 100mL`,5500],[`THE OIL CARE ${k} 30mL`,3850],[`THE OIL CARE ${k} 100mL`,6050]])],
+  // アマトラ メゾフォルテ（2026/12/20 公式サイトより）
+  mezzoforte:[["ヘアバス S〈シャンプー〉335mL",6050],["ヘアバス S〈シャンプー〉680mL",9900],["ヘアバス S〈シャンプー〉1000mL レフィル",12430],
+    ["ヘア＆スパマスク S〈トリートメント〉225g",6050],["ヘア＆スパマスク S〈トリートメント〉680g",15180],["ヘア＆スパマスク S〈トリートメント〉1000g レフィル",17380],
+    ["レスキューパック S〈トリートメント〉225g",6050],["レスキューパック S〈トリートメント〉680g",15180],["レスキューパック S〈トリートメント〉1000g レフィル",17380],
+    ["スカルプエステ S〈頭皮ケアシャンプー〉190g",6600],["ボリュームウォーター〈洗い流さない〉100mL",4400],["シルキーエマルジョン〈洗い流さない〉100g",4400],
+    ["レスキューセラム S〈洗い流さないオイル〉50g",4950],["ピッコ HS（ヘアバス60mL＋ヘア＆スパマスク40g）",2420],["ピッコ RS（ヘアバス60mL＋レスキューパック40g）",2420]]
 };
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=async()=>{
   const cat=b.dataset.preset, have=new Set(PRODS.map(p=>p.name));
