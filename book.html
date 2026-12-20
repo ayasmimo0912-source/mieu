@@ -62,6 +62,8 @@ h2{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
 .keep .ki.on{border-color:var(--accent);background:#fffaf5}
 .keep .ki img,.keep .ki .np{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:11px}
 .keep .ki .pr{color:var(--sub)}
+.keep .ki .rec{align-self:flex-start;background:var(--accent);color:#fff;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:600}
+.keep .recn{font-size:12px;color:var(--main);background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin:8px 0 0}
 .keep .qty{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
 .keep .qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:18px;color:var(--main);cursor:pointer}
 .keep .qty button:disabled{opacity:.35}
@@ -351,6 +353,9 @@ $("send").onclick=async()=>{
 
 /* 店販商品の取り置き（任意。来店時にお渡し・お支払い） */
 let PRODS=[], KEEP_OPEN=false, KEEP_CAT="";
+// メニューに合わせたおすすめ（メニュー名にkwが入っていたら、その分類の商品を先頭に出す）
+const KEEP_REC=[{kw:/レイヤー/,cat:"FeTéE",label:"レイヤーカットの方におすすめ"}];
+const recFor=()=>KEEP_REC.find(r=>sel.menu&&r.kw.test(sel.menu.name)&&PRODS.some(p=>p.cat===r.cat));
 const prodPhoto=p=>/^prod\/[A-Za-z0-9_-]{6,60}\.jpg$/.test(p)?`${CFG.url}/storage/v1/object/public/mieu-public/${p}`:"";
 const keepList=()=>Object.entries(sel.items).map(([id,q])=>({p:PRODS.find(x=>x.id===id),q})).filter(x=>x.p&&x.q>0);
 async function loadProds(){
@@ -368,18 +373,21 @@ function renderKeep(){
   if(!PRODS.length)return;
   const n=keepList().reduce((a,x)=>a+x.q,0);
   if(!KEEP_OPEN){
-    box.innerHTML=`<button class="add" id="keepOpen">${n?`取り置きする商品を変える（${n}点）`:"＋ 店販商品の取り置きを頼む（任意）"}</button>`;
+    const rc=recFor();
+    box.innerHTML=(rc&&!n?`<p class="recn" style="margin:0 0 8px">${esc(rc.label)}の商品があります：<b>${esc(rc.cat)}</b></p>`:"")+`<button class="add" id="keepOpen">${n?`取り置きする商品を変える（${n}点）`:"＋ 店販商品の取り置きを頼む（任意）"}</button>`;
     $("keepOpen").onclick=()=>{KEEP_OPEN=true;renderKeep();};
     return;
   }
   const cats=[...new Set(PRODS.map(p=>p.cat||"その他"))];
   if(KEEP_CAT&&!cats.includes(KEEP_CAT))KEEP_CAT="";
-  const l=PRODS.filter(p=>!KEEP_CAT||(p.cat||"その他")===KEEP_CAT);
+  const rec=recFor();
+  const l=PRODS.filter(p=>!KEEP_CAT||(p.cat||"その他")===KEEP_CAT).sort((a,b)=>rec?(b.cat===rec.cat)-(a.cat===rec.cat):0);
   box.innerHTML=`<p class="info" style="margin-top:0">ご来店時にお渡しします。お支払いもご来店時です。</p>
+    ${rec?`<p class="recn">${esc(rec.label)}：<b>${esc(rec.cat)}</b></p>`:""}
     ${cats.length>1?`<div class="kc">${[["","すべて"],...cats.map(c=>[c,c])].map(([v,t])=>`<button data-kc="${esc(v)}" class="${v===KEEP_CAT?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
     <div class="kg">${l.map(p=>{const q=sel.items[p.id]||0, u=prodPhoto(p.photo);return `<div class="ki ${q?"on":""}">
       ${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="np">MÏEU</span>`}
-      <span>${esc(p.name)}</span><span class="pr">¥${p.price.toLocaleString()}</span>
+      ${rec&&p.cat===rec.cat?`<span class="rec">おすすめ</span>`:""}<span>${esc(p.name)}</span><span class="pr">¥${p.price.toLocaleString()}</span>
       <div class="qty"><button data-kq="${esc(p.id)}" data-v="-1" ${q?"":"disabled"} aria-label="減らす">−</button><b>${q}</b><button data-kq="${esc(p.id)}" data-v="1" ${q>=5?"disabled":""} aria-label="増やす">＋</button></div></div>`;}).join("")}</div>
     <button class="add" id="keepClose" style="margin-top:10px">${n?`この${n}点で取り置きを頼む`:"取り置きしないで閉じる"}</button>`;
   box.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{KEEP_CAT=b.dataset.kc;renderKeep();});

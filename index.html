@@ -420,6 +420,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
           <button class="btn sub sm" data-preset="mezzoforte">メゾフォルテ（15品）を追加</button>
           <button class="btn sub sm" data-preset="Sortir">ソルティール（1品）を追加</button>
           <button class="btn sub sm" data-preset="LINC">リンク オリジナル メーカーズ（6品）を追加</button>
+          <button class="btn sub sm" data-preset="FeTéE">フェテ（6品）を追加</button>
         </div>
       </div>
     </div>
@@ -1381,7 +1382,9 @@ const PRESETS={
   Sortir:[["ソルティール トリートメントフォーム 180g",1870]],
   LINC:[["HAIR BALM 997（ヘアバーム）70g",4290],["HAIR BALM 993（ヘアバーム）70g",4290],
     ["HAIR OIL STYLING 993（スタイリングオイル）130mL",4620],["HAIR OIL STYLING 997（スタイリングオイル）130mL",4620],
-    ["HAIR OIL TREATMENT 993（トリートメントオイル）130mL",4620],["HAIR OIL TREATMENT 997（トリートメントオイル）130mL",4620]]
+    ["HAIR OIL TREATMENT 993（トリートメントオイル）130mL",4620],["HAIR OIL TREATMENT 997（トリートメントオイル）130mL",4620]],
+  // デミ FeTéE（フェテ）
+  "FeTéE":["SOFT MUSK TEA","CARAMEL DAYDREAM","CASHMERE FIG"].flatMap(k=>[[`${k} 100mL`,5500],[`${k} 28mL`,3300]])
 };
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=async()=>{
   const cat=b.dataset.preset, have=new Set(PRODS.map(p=>p.name));
