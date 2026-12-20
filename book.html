@@ -30,6 +30,11 @@ main{max-width:560px;margin:-14px auto 0;padding:0 16px calc(40px + env(safe-are
 .card{background:var(--card);border-radius:18px;padding:20px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(122,96,80,.08);margin-bottom:14px}
 h2{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
 .lead{margin:0 0 14px;font-size:13px;color:var(--sub)}
+.shop{background:var(--card);border-radius:18px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(122,96,80,.08);margin-bottom:14px;font-size:13px}
+.shop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.shop dt{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:.08em;padding-top:1px;white-space:nowrap}
+.shop dd{margin:0;line-height:1.6;white-space:pre-line}
+.shop a{display:block;margin-top:12px;text-align:center;border:1.5px solid var(--line);border-radius:12px;padding:10px;color:var(--main);font-weight:700;text-decoration:none}
 .cat{margin:18px 0 8px;font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.18em}
 .cat:first-of-type{margin-top:4px}
 .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s,background .15s}
@@ -124,6 +129,7 @@ footer{text-align:center;font-size:11px;color:#b3a69b;letter-spacing:.2em;margin
 <main>
   <div class="gal hide" id="gal"></div>
   <div class="dots hide" id="dots"></div>
+  <div class="shop hide" id="shop"></div>
   <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
   <div class="lbox hide" id="lineBox"></div>
 
@@ -220,7 +226,21 @@ const sb=(window.supabase&&CFG.url&&CFG.key&&!String(CFG.key).includes("ここ�
 const sel={menu:null,staff:"",date:"",start:null,alts:[],altMode:false,main:null,items:{}};
 let MENUS=[], FREE=null;
 
+/* お店の情報（書き換えるときはここだけ。空にするとその行は出ません） */
+const SHOP={
+  addr:"兵庫県姫路市南車崎2丁目1-12\nエバーグリーン車崎 2階 202号室",
+  map:"兵庫県姫路市南車崎2丁目1-12",
+  hours:"9:00〜17:00",
+  closed:"",
+  parking:"あり（停める場所は、ご予約確定のLINEでご案内します）"
+};
+function renderShop(){
+  const rows=[["住所",SHOP.addr],["営業時間",SHOP.hours],["定休日",SHOP.closed],["駐車場",SHOP.parking]].filter(r=>r[1]);
+  $("shop").innerHTML=`<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`+
+    (SHOP.map?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SHOP.map)}" target="_blank" rel="noopener">地図アプリで開く</a>`:"");
+}
 function go(n){
+  $("shop").classList.toggle("hide",n!==1);
   for(let i=1;i<=5;i++)$("s"+i).classList.toggle("hide",i!==n);
   [...$("steps").children].forEach((x,i)=>x.classList.toggle("on",i<Math.min(n,4)));
   $("steps").classList.toggle("hide",n===5);
@@ -518,7 +538,7 @@ async function staffMode(code){
 (async function(){
   const sc=staffCode();
   if(sc)return staffMode(sc);
-  go(1);
+  renderShop();go(1);
   initLine();
   if(!sb){$("menus").innerHTML="";return fail("ただいま予約ページを準備中です。公式LINEからご予約ください。");}
   loadPhotos();loadProds();
