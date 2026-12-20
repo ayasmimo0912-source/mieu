@@ -386,6 +386,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
     <div class="card">
       <h2>メニュー</h2>
       <p class="note" style="margin:-4px 0 10px">変更はその場で保存されます。「予約ページに出す」を外したメニューは、お店の中だけで使えます（追加メニューやお電話受付のメニューなど）。料金を空にすると「要問い合わせ」になります。</p>
+      <div id="catOrder" style="margin-bottom:12px"></div>
       <div class="scroll"><table class="mt" id="menuTable"></table></div>
       <div class="row" style="margin-top:14px;align-items:flex-end">
         <label style="flex:0 1 120px">分類<input id="nmCat" placeholder="例：エクステ"></label>
@@ -1243,11 +1244,28 @@ function menuRow(m,coupon){
       ${coupon?`<td style="text-align:center"><input type="checkbox" data-k="new_only" ${m.new_only?"checked":""}></td>
       <td><input data-k="until" type="date" value="${esc(m.until||"")}" style="width:150px">${m.until&&m.until<today?'<span class="tag ng" style="margin-left:4px">期限切れ</span>':""}</td>
       <td><input data-k="note" value="${esc(m.note)}" maxlength="80" style="min-width:180px"></td>`:""}
+      ${coupon?"":`<td><input data-k="note" value="${esc(m.note)}" maxlength="80" style="min-width:180px" placeholder="例：1本あたりの料金です"></td>`}
       <td><button class="btn sub sm" data-mdel="${esc(m.id)}">削除</button></td></tr>`;
+}
+// 予約ページでの分類の並び（▲で1つ上へ。分類ごとにまとめて並び番号を振り直す）
+function renderCatOrder(menus){
+  const cats=[...new Set(menus.map(m=>m.cat))];
+  $("catOrder").innerHTML=cats.length<2?"":`<div style="font-size:13px;color:var(--sub);margin-bottom:6px">予約ページでの分類の並び（クーポンの下に、この順で出ます）</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${cats.map((c,i)=>`<span class="tag" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px">${i+1}. ${esc(c||"（分類なし）")}${i?`<button class="btn sub sm" data-cup="${i}" style="padding:2px 8px">▲</button>`:""}</span>`).join("")}</div>`;
+  $("catOrder").querySelectorAll("[data-cup]").forEach(b=>b.onclick=async()=>{
+    const i=+b.dataset.cup, order=cats.slice();[order[i-1],order[i]]=[order[i],order[i-1]];
+    const list=menus.slice().sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat)||a.sort-b.sort);
+    const ch=list.map((m,k)=>({m,s:k+1})).filter(x=>x.m.sort!==x.s);
+    const rs=await Promise.all(ch.map(x=>sb.from("mieu_menus").update({sort:x.s}).eq("id",x.m.id)));
+    if(rs.some(r=>r.error))show("mMsg","並び替えを保存できませんでした。通信状況を確認してください。");
+    else show("mMsg",`「${esc(order[i-1]||"（分類なし）")}」を上に動かしました。`,true);
+    loadMenus();
+  });
 }
 function renderMenus(){
   const menus=MENUS.filter(m=>m.kind!=="coupon"), cps=MENUS.filter(m=>m.kind==="coupon");
-  $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th></th></tr>`+menus.map(m=>menuRow(m,false)).join("");
+  renderCatOrder(menus);
+  $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th>説明（小さい字）</th><th></th></tr>`+menus.map(m=>menuRow(m,false)).join("");
   $("couponTable").innerHTML=`<tr><th>予約ページ</th><th>クーポン名</th><th>料金（税込）</th><th>正規料金</th><th>所要時間</th><th>新規限定</th><th>期限</th><th>説明</th><th></th></tr>`+
     (cps.length?cps.map(m=>menuRow(m,true)).join(""):`<tr><td colspan="9" style="color:var(--sub)">まだありません。下から追加してください。</td></tr>`);
   ["menuTable","couponTable"].forEach(tid=>{

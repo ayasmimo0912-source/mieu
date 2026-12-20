@@ -243,7 +243,9 @@ function renderMenus(){
       h+=`<button class="opt cp" data-m="${esc(m.id)}"><span class="nm">${m.new_only?'<span class="bdg nw">新規限定</span>':""}${u?`<span class="bdg">${u.getMonth()+1}/${u.getDate()}まで</span>`:""}<br>${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
     });
   }
-  MENUS.filter(m=>m.kind!=="coupon"&&m.dur>0).forEach(m=>{
+  // 同じ分類は1か所にまとめる（分類の順番は、その分類で一番上にあるメニューの位置）
+  const ms=MENUS.filter(m=>m.kind!=="coupon"&&m.dur>0), co=[...new Set(ms.map(m=>m.cat))];
+  ms.sort((a,b)=>co.indexOf(a.cat)-co.indexOf(b.cat)).forEach(m=>{
     if(m.cat!==last){h+=`<div class="cat">${esc(m.cat||"メニュー")}</div>`;last=m.cat;}
     h+=`<button class="opt" data-m="${esc(m.id)}"><span class="nm">${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
   });
