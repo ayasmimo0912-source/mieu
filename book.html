@@ -232,11 +232,14 @@ const SHOP={
   map:"兵庫県姫路市南車崎2丁目1-12",
   hours:"9:00〜17:00",
   closed:"",
+  tel:"",   // 例："079-000-0000"（入れると「電話」の行と、押すと電話できるボタンが出ます）
   parking:"あり\n白いパネルの 2・7・8・9・10番 に停めてください\n満車の場合はお電話ください"
 };
 function renderShop(){
-  const rows=[["住所",SHOP.addr],["営業時間",SHOP.hours],["定休日",SHOP.closed],["駐車場",SHOP.parking]].filter(r=>r[1]);
+  const rows=[["住所",SHOP.addr],["営業時間",SHOP.hours],["定休日",SHOP.closed],["駐車場",SHOP.parking],["電話",SHOP.tel]].filter(r=>r[1]);
+  const tel=String(SHOP.tel||"").replace(/[^0-9+]/g,"");
   $("shop").innerHTML=`<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`+
+    (tel?`<a href="tel:${tel}">電話をかける</a>`:"")+
     (SHOP.map?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SHOP.map)}" target="_blank" rel="noopener">地図アプリで開く</a>`:"");
 }
 function go(n){
