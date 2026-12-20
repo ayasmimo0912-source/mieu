@@ -37,6 +37,7 @@ h2{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
 .opt.on{border-color:var(--main);background:#faf4ee}
 .opt .nm{flex:1;font-weight:600;font-size:15px;line-height:1.5}
 .opt .sm{display:block;font-weight:400;font-size:12px;color:var(--sub);margin-top:2px}
+.opt .ds{display:block;font-weight:400;font-size:12.5px;line-height:1.7;color:#6b5f55;margin-top:6px;white-space:pre-line}
 .opt .pr{font-weight:700;white-space:nowrap;color:var(--main);text-align:right}
 .opt .pr s{display:block;font-weight:400;font-size:12px;color:var(--sub)}
 .cancel{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:12px;line-height:1.8;color:var(--sub)}
@@ -240,14 +241,14 @@ function renderMenus(){
     h+=`<div class="cat">COUPON　クーポン</div>`;
     cps.forEach(m=>{
       const u=m.until?new Date(m.until+"T00:00"):null;
-      h+=`<button class="opt cp" data-m="${esc(m.id)}"><span class="nm">${m.new_only?'<span class="bdg nw">新規限定</span>':""}${u?`<span class="bdg">${u.getMonth()+1}/${u.getDate()}まで</span>`:""}<br>${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
+      h+=`<button class="opt cp" data-m="${esc(m.id)}"><span class="nm">${m.new_only?'<span class="bdg nw">新規限定</span>':""}${u?`<span class="bdg">${u.getMonth()+1}/${u.getDate()}まで</span>`:""}<br>${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}</span>${m.note?`<span class="ds">${esc(m.note)}</span>`:""}</span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
     });
   }
   // 同じ分類は1か所にまとめる（分類の順番は、その分類で一番上にあるメニューの位置）
   const ms=MENUS.filter(m=>m.kind!=="coupon"&&m.dur>0), co=[...new Set(ms.map(m=>m.cat))];
   ms.sort((a,b)=>co.indexOf(a.cat)-co.indexOf(b.cat)).forEach(m=>{
     if(m.cat!==last){h+=`<div class="cat">${esc(m.cat||"メニュー")}</div>`;last=m.cat;}
-    h+=`<button class="opt" data-m="${esc(m.id)}"><span class="nm">${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}${m.note?"・"+esc(m.note):""}</span></span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
+    h+=`<button class="opt" data-m="${esc(m.id)}"><span class="nm">${esc(m.name)}<span class="sm">所要 約${durLabel(m.dur)}</span>${m.note?`<span class="ds">${esc(m.note)}</span>`:""}</span><span class="pr">${regHtml(m)}${yen(m)}</span></button>`;
   });
   $("menus").innerHTML=h;
   $("menus").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
