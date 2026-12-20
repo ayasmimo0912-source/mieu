@@ -52,6 +52,20 @@ h2{margin:0 0 4px;font-size:18px;font-weight:600;letter-spacing:.06em}
 .times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tm{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
 .alts{margin-top:12px}
+.keep{margin-top:14px}
+.keep .add{display:block;width:100%;border:1.5px dashed #d9c8b8;background:#fffaf5;border-radius:12px;padding:11px;font:inherit;font-weight:600;color:var(--main);cursor:pointer}
+.keep .kc{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px}
+.keep .kc button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;color:var(--main);cursor:pointer}
+.keep .kc button.on{background:var(--main);border-color:var(--main);color:#fff}
+.keep .kg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
+.keep .ki{border:1.5px solid var(--line);border-radius:12px;padding:8px;font-size:12px;line-height:1.45;display:flex;flex-direction:column;gap:4px;background:#fff}
+.keep .ki.on{border-color:var(--accent);background:#fffaf5}
+.keep .ki img,.keep .ki .np{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:11px}
+.keep .ki .pr{color:var(--sub)}
+.keep .qty{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+.keep .qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font:inherit;font-size:18px;color:var(--main);cursor:pointer}
+.keep .qty button:disabled{opacity:.35}
+.keep .qty b{font-size:15px}
 .alts .al{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px}
 .alts .al span{flex:1}
 .alts .al button{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
@@ -137,6 +151,7 @@ footer{text-align:center;font-size:11px;color:#b3a69b;letter-spacing:.2em;margin
     <h2>お客様情報</h2>
     <div class="sum" id="sum"></div>
     <div class="alts" id="alts"></div>
+    <div class="keep hide" id="keep"></div>
     <label for="fName">お名前<span class="rq">必須</span></label>
     <input id="fName" autocomplete="name" maxlength="40" placeholder="例：山田 花子">
     <label for="fPhone">電話番号<span class="rq">必須</span></label>
@@ -188,7 +203,7 @@ const fmtDate=d=>{const x=new Date(d+"T00:00");return `${x.getMonth()+1}月${x.g
 const CFG=window.MIEU_CONFIG||{};
 const sb=(window.supabase&&CFG.url&&CFG.key&&!String(CFG.key).includes("ここに"))?window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false}}):null;
 
-const sel={menu:null,staff:"",date:"",start:null,alts:[],altMode:false,main:null};
+const sel={menu:null,staff:"",date:"",start:null,alts:[],altMode:false,main:null,items:{}};
 let MENUS=[], FREE=null;
 
 function go(n){
@@ -291,7 +306,9 @@ function sumHtml(){
   return [["メニュー",sel.menu.name],["料金",yen(sel.menu)],["担当",sel.staff||"指名なし（おまかせ）"],
     [sel.alts.length?"第1希望":"日時",`${fmtDate(sel.date)} ${toHM(sel.start)}〜`],
     ...sel.alts.map((a,i)=>[`第${i+2}希望`,`${fmtDate(a.date)} ${toHM(a.start)}〜`]),
-    ["所要時間",`約${durLabel(sel.menu.dur)}`]]
+    ["所要時間",`約${durLabel(sel.menu.dur)}`],
+    ...keepList().map((x,i)=>[i?"":"取り置き",`${x.p.name} ×${x.q}`]),
+    ...(keepList().length?[["取り置き合計",`¥${keepList().reduce((a,x)=>a+x.p.price*x.q,0).toLocaleString()}（来店時にお支払い）`]]:[])]
     .map(([a,b])=>`<div><span>${a}</span><b>${esc(b)}</b></div>`).join("");
 }
 function renderSum(){
@@ -300,6 +317,7 @@ function renderSum(){
     +(sel.alts.length<2?`<button class="add" id="altAdd">＋ 第${sel.alts.length+2}希望を追加する（任意）</button>`:"")
     +`<p class="info" style="margin-top:6px">ご都合のよい日時をほかにも選んでおくと、第1希望が難しい場合にお店から調整しやすくなります。</p>`;
   $("alts").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{sel.alts.splice(+b.dataset.rm,1);renderSum();});
+  renderKeep();
   if($("altAdd"))$("altAdd").onclick=()=>{sel.main={date:sel.date,start:sel.start};sel.altMode=true;renderDates();go(3);};
 }
 $("altCancel").onclick=()=>{sel.date=sel.main.date;sel.start=sel.main.start;sel.altMode=false;renderSum();go(4);};
@@ -311,11 +329,12 @@ $("send").onclick=async()=>{
   $("send").disabled=true;$("send").textContent="送信中…";
   try{
     const {data,error}=await sb.rpc("mieu_request",{p_date:sel.date,p_start:sel.start,p_dur:sel.menu.dur,p_staff:sel.staff,
-      p_menu:(sel.menu.kind==="coupon"?"【クーポン】":"")+sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken(),p_alts:sel.alts.map(a=>({date:a.date,start:a.start}))});
+      p_menu:(sel.menu.kind==="coupon"?"【クーポン】":"")+sel.menu.name,p_name:name,p_phone:phone,p_note:$("fNote").value.trim(),p_line_token:lineToken(),p_alts:sel.alts.map(a=>({date:a.date,start:a.start})),
+      ...(keepList().length?{p_items:keepList().map(x=>({id:x.p.id,q:x.q}))}:{})});
     if(error)throw error;
     if(!data||!data.ok){
       errBox.textContent=(data&&data.error)||"送信できませんでした。";errBox.classList.remove("hide");
-      await loadFree();renderDates();
+      await Promise.all([loadFree(),loadProds()]);renderDates();renderSum();
       return;
     }
     $("sum2").innerHTML=sumHtml()+`<div><span>お名前</span><b>${esc(name)} 様</b></div>`;
@@ -329,6 +348,49 @@ $("send").onclick=async()=>{
     $("send").disabled=false;$("send").textContent="この内容で仮予約する";
   }
 };
+
+/* 店販商品の取り置き（任意。来店時にお渡し・お支払い） */
+let PRODS=[], KEEP_OPEN=false, KEEP_CAT="";
+const prodPhoto=p=>/^prod\/[A-Za-z0-9_-]{6,60}\.jpg$/.test(p)?`${CFG.url}/storage/v1/object/public/mieu-public/${p}`:"";
+const keepList=()=>Object.entries(sel.items).map(([id,q])=>({p:PRODS.find(x=>x.id===id),q})).filter(x=>x.p&&x.q>0);
+async function loadProds(){
+  try{
+    const {data,error}=await sb.rpc("mieu_products_public");
+    if(error||!Array.isArray(data))return;
+    PRODS=data.filter(p=>p&&p.id&&p.name&&Number.isFinite(p.price));
+    for(const id of Object.keys(sel.items))if(!PRODS.some(p=>p.id===id))delete sel.items[id];
+    if(!$("s4").classList.contains("hide"))renderSum();
+  }catch(e){}
+}
+function renderKeep(){
+  const box=$("keep");
+  box.classList.toggle("hide",!PRODS.length);
+  if(!PRODS.length)return;
+  const n=keepList().reduce((a,x)=>a+x.q,0);
+  if(!KEEP_OPEN){
+    box.innerHTML=`<button class="add" id="keepOpen">${n?`取り置きする商品を変える（${n}点）`:"＋ 店販商品の取り置きを頼む（任意）"}</button>`;
+    $("keepOpen").onclick=()=>{KEEP_OPEN=true;renderKeep();};
+    return;
+  }
+  const cats=[...new Set(PRODS.map(p=>p.cat||"その他"))];
+  if(KEEP_CAT&&!cats.includes(KEEP_CAT))KEEP_CAT="";
+  const l=PRODS.filter(p=>!KEEP_CAT||(p.cat||"その他")===KEEP_CAT);
+  box.innerHTML=`<p class="info" style="margin-top:0">ご来店時にお渡しします。お支払いもご来店時です。</p>
+    ${cats.length>1?`<div class="kc">${[["","すべて"],...cats.map(c=>[c,c])].map(([v,t])=>`<button data-kc="${esc(v)}" class="${v===KEEP_CAT?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
+    <div class="kg">${l.map(p=>{const q=sel.items[p.id]||0, u=prodPhoto(p.photo);return `<div class="ki ${q?"on":""}">
+      ${u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span class="np">MÏEU</span>`}
+      <span>${esc(p.name)}</span><span class="pr">¥${p.price.toLocaleString()}</span>
+      <div class="qty"><button data-kq="${esc(p.id)}" data-v="-1" ${q?"":"disabled"} aria-label="減らす">−</button><b>${q}</b><button data-kq="${esc(p.id)}" data-v="1" ${q>=5?"disabled":""} aria-label="増やす">＋</button></div></div>`;}).join("")}</div>
+    <button class="add" id="keepClose" style="margin-top:10px">${n?`この${n}点で取り置きを頼む`:"取り置きしないで閉じる"}</button>`;
+  box.querySelectorAll("[data-kc]").forEach(b=>b.onclick=()=>{KEEP_CAT=b.dataset.kc;renderKeep();});
+  box.querySelectorAll("[data-kq]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.kq, q=Math.max(0,Math.min(5,(sel.items[id]||0)+Number(b.dataset.v)));
+    if(q)sel.items[id]=q;else delete sel.items[id];
+    if(Object.keys(sel.items).length>10){delete sel.items[id];return;}
+    $("sum").innerHTML=sumHtml();renderKeep();
+  });
+  $("keepClose").onclick=()=>{KEEP_OPEN=false;renderSum();$("sum").scrollIntoView({behavior:"smooth",block:"start"});};
+}
 
 /* LINE（LINEで開いたときだけ、仮予約・確定のお知らせをLINEに送る） */
 const LINE_ADD="https://lin.ee/SX3StHw";
@@ -437,7 +499,7 @@ async function staffMode(code){
   go(1);
   initLine();
   if(!sb){$("menus").innerHTML="";return fail("ただいま予約ページを準備中です。公式LINEからご予約ください。");}
-  loadPhotos();
+  loadPhotos();loadProds();
   try{
     const [m]=await Promise.all([sb.rpc("mieu_menus_public"),loadFree()]);
     if(m.error)throw m.error;
