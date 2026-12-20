@@ -421,6 +421,7 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
           <button class="btn sub sm" data-preset="Sortir">ソルティール（1品）を追加</button>
           <button class="btn sub sm" data-preset="LINC">リンク オリジナル メーカーズ（6品）を追加</button>
           <button class="btn sub sm" data-preset="FeTéE">フェテ（6品）を追加</button>
+          <button class="btn sub sm" data-preset="Dr.SOIE">ドクターソワ（16品・値段は手入力）を追加</button>
         </div>
       </div>
     </div>
@@ -1384,18 +1385,24 @@ const PRESETS={
     ["HAIR OIL STYLING 993（スタイリングオイル）130mL",4620],["HAIR OIL STYLING 997（スタイリングオイル）130mL",4620],
     ["HAIR OIL TREATMENT 993（トリートメントオイル）130mL",4620],["HAIR OIL TREATMENT 997（トリートメントオイル）130mL",4620]],
   // デミ FeTéE（フェテ）
-  "FeTéE":["SOFT MUSK TEA","CARAMEL DAYDREAM","CASHMERE FIG"].flatMap(k=>[[`${k} 100mL`,5500],[`${k} 28mL`,3300]])
+  "FeTéE":["SOFT MUSK TEA","CARAMEL DAYDREAM","CASHMERE FIG"].flatMap(k=>[[`${k} 100mL`,5500],[`${k} 28mL`,3300]]),
+  // ドクターソワ（公式サイトに値段の掲載なし → 0円で「使う」を外して入れる。値段はお店で入力）
+  "Dr.SOIE":[["マイルド クレンジング ジェル 200mL",0],["APP-C モイスト ピーリング 118g",0],["APP-C フラセラム 30mL",0],["SAIBOW ローション 120mL",0],
+    ["TAVC ホワイト セラム〈薬用美白化粧液〉30mL",0],["SAIBOW セラム 10mL",0],["HQ-Cフラ セラム 11g",0],["モイスト リフト プリュス セラム 30mL",0],
+    ["アミノVBジェル 30g",0],["SAIBOW エマルジョン 50mL",0],["SAIBOW クリーム 30mL",0],["APP-C サンシールド 30g",0],
+    ["SAIBOW マスク〈シートマスク〉5枚",0],["5G リフト ファンデーション〈クッション〉12g",0],["スムースライン リッププランパー 6.5g",0],["PRO& ボディクリーム 300mL",0]]
 };
 document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=async()=>{
   const cat=b.dataset.preset, have=new Set(PRODS.map(p=>p.name));
   let sort=Math.max(0,...PRODS.map(p=>p.sort));
-  const rows=PRESETS[cat].filter(([n])=>!have.has(n)).map(([name,price])=>({cat,name,price,sort:++sort,active:true}));
+  const rows=PRESETS[cat].filter(([n])=>!have.has(n)).map(([name,price])=>({cat,name,price,sort:++sort,active:price>0}));
   if(!rows.length)return show("pMsg",`${cat} の商品はすべて登録済みです。`,true);
   b.disabled=true;
   const {error}=await sb.from("mieu_products").insert(rows);
   b.disabled=false;
   if(error)return show("pMsg","追加できませんでした。通信状況を確認してもう一度押してください。");
-  show("pMsg",`${cat} の商品を ${rows.length} 品追加しました。`,true);loadProducts();
+  const np=rows.filter(r=>!r.price).length;
+  show("pMsg",`${cat} の商品を ${rows.length} 品追加しました。`+(np?`値段が未入力の ${np} 品は「使う」を外してあります。値段を入れてから「使う」にチェックしてください。`:""),true);loadProducts();
 });
 $("npAdd").onclick=async()=>{
   const name=$("npName").value.trim();
