@@ -1237,7 +1237,7 @@ async function loadMenus(){
 // メニュー・クーポン共通の1行
 function menuRow(m,coupon){
   return `<tr data-id="${esc(m.id)}">
-      <td style="text-align:center"><input type="checkbox" data-k="public" ${m.public?"checked":""}></td>
+      <td style="text-align:center;white-space:nowrap"><button class="btn sub sm" data-mup="${esc(m.id)}" title="1つ上へ" style="padding:2px 8px;margin-right:6px">▲</button><input type="checkbox" data-k="public" ${m.public?"checked":""}></td>
       ${coupon?"":`<td><input data-k="cat" value="${esc(m.cat)}" maxlength="20" style="width:96px"></td>`}
       <td><input data-k="name" value="${esc(m.name)}" maxlength="60" style="min-width:220px"></td>
       <td><input data-k="price" type="number" inputmode="numeric" min="0" value="${m.price??""}" placeholder="問合せ" style="width:100px"></td>
@@ -1258,18 +1258,24 @@ function renderCatOrder(menus){
   $("catOrder").querySelectorAll("[data-cup]").forEach(b=>b.onclick=async()=>{
     const i=+b.dataset.cup, order=cats.slice();[order[i-1],order[i]]=[order[i],order[i-1]];
     const list=menus.slice().sort((a,b)=>order.indexOf(a.cat)-order.indexOf(b.cat)||a.sort-b.sort);
-    const ch=list.map((m,k)=>({m,s:k+1})).filter(x=>x.m.sort!==x.s);
-    const rs=await Promise.all(ch.map(x=>sb.from("mieu_menus").update({sort:x.s}).eq("id",x.m.id)));
-    if(rs.some(r=>r.error))show("mMsg","並び替えを保存できませんでした。通信状況を確認してください。");
-    else show("mMsg",`「${esc(order[i-1]||"（分類なし）")}」を上に動かしました。`,true);
-    loadMenus();
+    saveOrder(list,"mMsg",`「${esc(order[i-1]||"（分類なし）")}」を上に動かしました。`);
   });
 }
+// 並び順を1..nで振り直して保存（変わった行だけ）
+async function saveOrder(list,msg,done){
+  const ch=list.map((m,k)=>({m,s:k+1})).filter(x=>x.m.sort!==x.s);
+  const rs=await Promise.all(ch.map(x=>sb.from("mieu_menus").update({sort:x.s}).eq("id",x.m.id)));
+  if(rs.some(r=>r.error))show(msg,"並び替えを保存できませんでした。通信状況を確認してください。");
+  else if(done)show(msg,done,true);
+  loadMenus();
+}
 function renderMenus(){
-  const menus=MENUS.filter(m=>m.kind!=="coupon"), cps=MENUS.filter(m=>m.kind==="coupon");
+  const cps=MENUS.filter(m=>m.kind==="coupon"), m0=MENUS.filter(m=>m.kind!=="coupon"), co=[...new Set(m0.map(m=>m.cat))];
+  // 予約ページと同じ並び（分類ごとにまとめる）
+  const menus=m0.slice().sort((a,b)=>co.indexOf(a.cat)-co.indexOf(b.cat)||a.sort-b.sort);
   renderCatOrder(menus);
-  $("menuTable").innerHTML=`<tr><th>予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th>説明（小さい字）</th><th></th></tr>`+menus.map(m=>menuRow(m,false)).join("");
-  $("couponTable").innerHTML=`<tr><th>予約ページ</th><th>クーポン名</th><th>料金（税込）</th><th>正規料金</th><th>所要時間</th><th>新規限定</th><th>期限</th><th>説明</th><th></th></tr>`+
+  $("menuTable").innerHTML=`<tr><th>並び・予約ページ</th><th>分類</th><th>メニュー名</th><th>料金（税込）</th><th>〜</th><th>所要時間</th><th>説明（小さい字）</th><th></th></tr>`+menus.map(m=>menuRow(m,false)).join("");
+  $("couponTable").innerHTML=`<tr><th>並び・予約ページ</th><th>クーポン名</th><th>料金（税込）</th><th>正規料金</th><th>所要時間</th><th>新規限定</th><th>期限</th><th>説明</th><th></th></tr>`+
     (cps.length?cps.map(m=>menuRow(m,true)).join(""):`<tr><td colspan="9" style="color:var(--sub)">まだありません。下から追加してください。</td></tr>`);
   ["menuTable","couponTable"].forEach(tid=>{
     const msg=tid==="menuTable"?"mMsg":"cMsg";
@@ -1286,6 +1292,12 @@ function renderMenus(){
       const m=MENUS.find(x=>x.id===id);if(m)m[k]=v;
       show(msg,"保存しました。",true);
       if(k==="until")renderMenus();
+    });
+    $(tid).querySelectorAll("[data-mup]").forEach(b=>b.onclick=()=>{
+      const list=(tid==="menuTable"?menus:cps).slice(), i=list.findIndex(m=>m.id===b.dataset.mup);
+      if(i<1||(tid==="menuTable"&&list[i-1].cat!==list[i].cat))return show(msg,tid==="menuTable"?"分類の中で一番上です。分類ごと動かすときは、表の上の▲を使ってください。":"一番上です。");
+      [list[i-1],list[i]]=[list[i],list[i-1]];
+      saveOrder(list,msg,`「${esc(list[i-1].name)}」を1つ上に動かしました。`);
     });
     $(tid).querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{
       const m=MENUS.find(x=>x.id===b.dataset.mdel);
