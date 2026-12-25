@@ -273,6 +273,29 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
       スタッフ名の下の「休みにする」で、その日だけ休みにできます（急な休み・振替出勤もここで）。月ごとの休みは「スタッフシフト」タブで入れられます。</p>
     </div>
 
+    <div class="card" id="resForm">
+      <h2>予約を入れる</h2>
+      <p class="note" style="margin:-4px 0 10px">上の予約表の空いている場所をタップすると、担当と時間が自動で入ります。</p>
+      <div class="row">
+        <label>種類<select id="rType"><option value="res">予約</option><option value="blk">予定（休憩・famiiyu+出勤などで埋める）</option></select></label>
+        <label>日付<input type="date" id="rDate"></label>
+        <label>開始<select id="rStart"></select></label>
+        <label>所要時間<select id="rDur">
+          <option value="60">1時間</option><option value="90">1時間30分</option>
+          <option value="120" selected>2時間</option><option value="150">2時間30分</option>
+          <option value="180">3時間</option><option value="240">4時間</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>担当<select id="rStaff"></select></label>
+        <label><span id="rNameLab">お客様名</span><input id="rName" placeholder="例：山田 花子" list="custList"></label>
+        <label class="resOnly">メニュー<input id="rMenu" placeholder="例：カット＋カラー"></label>
+      </div>
+      <label class="chk resOnly"><input type="checkbox" id="rShimei" checked>指名あり</label>
+      <label class="chk resOnly"><input type="checkbox" id="rSB">サロンボードの予定をふさいだ（famiiyu+側で同じ時間に予約が入らないようにした）</label>
+      <div style="margin-top:14px"><button class="btn" id="rSave">予約を登録</button></div>
+      <div id="rMsg" class="msg"></div>
+    </div>
+
   </section>
 
   <!-- スタッフシフト -->
@@ -304,28 +327,6 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
       </details>
     </div>
 
-    <div class="card" id="resForm">
-      <h2>予約を入れる</h2>
-      <p class="note" style="margin:-4px 0 10px">上の予約表の空いている場所をタップすると、担当と時間が自動で入ります。</p>
-      <div class="row">
-        <label>種類<select id="rType"><option value="res">予約</option><option value="blk">予定（休憩・famiiyu+出勤などで埋める）</option></select></label>
-        <label>日付<input type="date" id="rDate"></label>
-        <label>開始<select id="rStart"></select></label>
-        <label>所要時間<select id="rDur">
-          <option value="60">1時間</option><option value="90">1時間30分</option>
-          <option value="120" selected>2時間</option><option value="150">2時間30分</option>
-          <option value="180">3時間</option><option value="240">4時間</option></select></label>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <label>担当<select id="rStaff"></select></label>
-        <label><span id="rNameLab">お客様名</span><input id="rName" placeholder="例：山田 花子" list="custList"></label>
-        <label class="resOnly">メニュー<input id="rMenu" placeholder="例：カット＋カラー"></label>
-      </div>
-      <label class="chk resOnly"><input type="checkbox" id="rShimei" checked>指名あり</label>
-      <label class="chk resOnly"><input type="checkbox" id="rSB">サロンボードの予定をふさいだ（famiiyu+側で同じ時間に予約が入らないようにした）</label>
-      <div style="margin-top:14px"><button class="btn" id="rSave">予約を登録</button></div>
-      <div id="rMsg" class="msg"></div>
-    </div>
   </section>
 
   <!-- メニュー・予約ページ -->
