@@ -263,7 +263,8 @@ tr.total td{font-weight:700;background:var(--accent-soft)}
         <span class="d" id="vLabel"></span>
         <button class="arrow" id="vNext">▶</button>
         <input type="date" id="vDate" style="width:auto;margin:0 0 0 8px">
-        <button class="btn sub sm" id="shopBtn" style="margin-left:auto"></button>
+        <button class="btn sm" id="addResBtn" style="margin-left:auto">＋ 予約を入れる</button>
+        <button class="btn sub sm" id="shopBtn"></button>
       </div>
       <div class="sbw"><div id="dayGrid"></div></div>
       <div class="dstrip" id="dstrip"></div>
@@ -601,6 +602,15 @@ const endOf=r=>toMin(r.start)+r.dur;
 const live=d=>db.res.filter(r=>r.date===d&&!r.cancel);
 const isBlk=r=>r.type==="blk";
 
+// 「予約を入れる」欄を開く（日付・担当・時間を入れて、欄まで動かして光らせる）
+function openResForm(d,staff,m){
+  $("rType").value="res";$("rType").onchange();
+  $("rDate").value=d;if(staff)$("rStaff").value=staff;if(m!=null)$("rStart").value=toHM(m);
+  const f=$("resForm");f.scrollIntoView({behavior:"smooth",block:"start"});
+  f.style.transition="box-shadow .3s";f.style.boxShadow="0 0 0 3px var(--accent,#b8916f)";
+  setTimeout(()=>{f.style.boxShadow="";},1600);
+  setTimeout(()=>$("rName").focus({preventScroll:true}),400);
+}
 $("rType").onchange=()=>{
   const b=$("rType").value==="blk";
   document.querySelectorAll(".resOnly").forEach(e=>e.classList.toggle("hide",b));
@@ -745,12 +755,11 @@ function renderDay(){
   $("dayGrid").querySelectorAll("[data-cap]").forEach(b=>b.onclick=()=>{
     const n=b.dataset.cap;db.cap[n]=Math.min(4,Math.max(1,cap(n)+Number(b.dataset.v)));save();renderDay();
   });
+  $("addResBtn").onclick=()=>openResForm(d,STAFF[0]&&STAFF[0].n,null);
   $("dayGrid").querySelectorAll(".track").forEach(t=>t.onclick=ev=>{
     const x=ev.clientX-t.getBoundingClientRect().left;
     const m=OPEN+Math.min(SLOTS-1,Math.max(0,Math.floor(x/W)))*30;
-    $("rType").value="res";$("rType").onchange();
-    $("rDate").value=d;$("rStaff").value=t.dataset.staff;$("rStart").value=toHM(m);
-    $("rName").focus();$("resForm").scrollIntoView({behavior:"smooth"});
+    openResForm(d,t.dataset.staff,m);
   });
   const ds=$("dstrip"), base=new Date(today+"T00:00");
   let sh=`<button data-d="${today}">今日</button><button data-s="-1">前の日</button>`;
